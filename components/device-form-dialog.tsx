@@ -44,10 +44,12 @@ function DeviceForm({
   const [customerId, setCustomerId] = useState(device?.customer_id?.toString() ?? "")
   const [status, setStatus] = useState(device?.status ?? "AVAILABLE")
   const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setSubmitting(true)
+    setSubmitError(null)
     try {
       const data: DeviceCreate | DeviceUpdate = {
         imei,
@@ -58,6 +60,8 @@ function DeviceForm({
       }
       await onSubmit(data)
       onCancel()
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Something went wrong")
     } finally {
       setSubmitting(false)
     }
@@ -121,7 +125,7 @@ function DeviceForm({
               value={status}
               onValueChange={(v) => setStatus(v as "AVAILABLE" | "ASSIGNED" | "LOST" | "DAMAGED")}
             >
-              <SelectTrigger>
+              <SelectTrigger id="status">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -132,6 +136,11 @@ function DeviceForm({
               </SelectContent>
             </Select>
           </div>
+        )}
+        {submitError && (
+          <p role="alert" className="text-sm text-red-500">
+            {submitError}
+          </p>
         )}
       </div>
       <DialogFooter>

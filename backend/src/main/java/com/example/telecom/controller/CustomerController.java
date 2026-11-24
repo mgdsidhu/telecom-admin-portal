@@ -4,11 +4,20 @@ import com.example.telecom.model.Customer;
 import com.example.telecom.model.Plan;
 import com.example.telecom.repository.CustomerRepository;
 import com.example.telecom.repository.PlanRepository;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.groups.Default;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -49,13 +58,13 @@ public class CustomerController {
     }
 
     @PostMapping
-    public ResponseEntity<CustomerResponse> createCustomer(@RequestBody CustomerRequest request) {
+    public ResponseEntity<CustomerResponse> createCustomer(
+            @Validated({Default.class, OnCreate.class}) @RequestBody CustomerRequest request) {
         LOG.info("Creating customer");
-        Plan plan = planRepository.findById(request.planId()).orElse(null);
-        if (plan == null) {
+        Plan plan = planRepository.findById(request.planId()).orElseThrow(() -> {
             LOG.warn("Plan not found for customer creation: planId={}", request.planId());
-            return ResponseEntity.badRequest().build();
-        }
+            return new ResponseStatusException(HttpStatus.BAD_REQUEST, "Plan " + request.planId() + " does not exist.");
+        });
         Customer customer = new Customer(request.firstName(), request.lastName(), request.email(), request.phone(),
                 plan);
         if (request.balance() != null) {
@@ -68,7 +77,7 @@ public class CustomerController {
 
     @PutMapping("/{id}")
     public ResponseEntity<CustomerResponse> updateCustomer(@PathVariable Long id,
-            @RequestBody CustomerRequest request) {
+            @Valid @RequestBody CustomerRequest request) {
         LOG.info("Updating customer: id={}", id);
         return repository.findById(id).map(customer -> {
             customer.setFirstName(request.firstName());
@@ -79,7 +88,7 @@ public class CustomerController {
                 planRepository.findById(request.planId()).ifPresent(customer::setPlan);
             }
             if (request.status() != null) {
-                customer.setStatus(Customer.Status.valueOf(request.status()));
+                customer.setStatus(request.status());
             }
             if (request.balance() != null) {
                 customer.setBalance(request.balance());
@@ -105,8 +114,10 @@ public class CustomerController {
         return ResponseEntity.noContent().build();
     }
 
-    public record CustomerRequest(String firstName, String lastName, String email, String phone, Long planId,
-            String status, BigDecimal balance) {
+    public record CustomerRequest(@NotBlank @Size(max = 100) String firstName,
+            @NotBlank @Size(max = 100) String lastName, @NotBlank @Email @Size(max = 254) String email,
+            @NotBlank @Size(max = 40) String phone, @NotNull(groups = OnCreate.class) Long planId,
+            Customer.Status status, BigDecimal balance) {
     }
 
     public record CustomerResponse(Long id, String first_name, String last_name, String email, String phone,

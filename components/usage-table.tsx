@@ -9,6 +9,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import type { UsageRecord } from "@/hooks/use-usage"
+import { formatCurrency } from "@/lib/format"
 
 interface UsageTableProps {
   records: UsageRecord[]
@@ -54,7 +55,7 @@ export function UsageTable({ records }: UsageTableProps) {
             <TableCell className="text-right">
               {record.quantity} {typeUnits[record.type]}
             </TableCell>
-            <TableCell className="text-right">${record.cost.toFixed(2)}</TableCell>
+            <TableCell className="text-right tabular-nums">{formatCurrency(record.cost)}</TableCell>
             <TableCell className="text-muted-foreground">
               {record.recorded_at ? new Date(record.recorded_at).toLocaleDateString() : "-"}
             </TableCell>

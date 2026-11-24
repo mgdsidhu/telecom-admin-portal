@@ -27,6 +27,7 @@ import {
 import { Plus } from "lucide-react"
 import { HealthStatus } from "@/components/health-status"
 import { PlansTable } from "@/components/plans-table"
+import { TableScrollArea } from "@/components/table-scroll-area"
 import { PlanFormDialog } from "@/components/plan-form-dialog"
 import { usePlans, type Plan, type PlanCreate, type PlanUpdate } from "@/hooks/use-plans"
 
@@ -108,9 +109,9 @@ export default function PlansPage() {
               ) : error ? (
                 <div className="py-8 text-center text-red-500">{error}</div>
               ) : (
-                <div className="h-full overflow-auto">
+                <TableScrollArea>
                   <PlansTable plans={plans} onEdit={handleEdit} onDelete={handleDeleteClick} />
-                </div>
+                </TableScrollArea>
               )}
             </CardContent>
           </Card>

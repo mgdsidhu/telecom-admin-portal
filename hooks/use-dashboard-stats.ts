@@ -1,6 +1,9 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
+import { createLogger } from "@/lib/logger"
+
+const log = createLogger("useDashboardStats")
 
 export interface DashboardStats {
   active_customers: number
@@ -29,8 +32,10 @@ export function useDashboardStats() {
   const [error, setError] = useState<string | null>(null)
 
   const fetchStats = useCallback(async () => {
+    let status: number | undefined
     try {
       setLoading(true)
+      log.debug({ endpoint: "/api/dashboard" }, "Fetching dashboard stats")
       const [statsRes, customersPlanRes, devicesStatusRes, ticketsStatusRes, revenueRes] =
         await Promise.all([
           fetch("/api/dashboard/stats"),
@@ -40,6 +45,7 @@ export function useDashboardStats() {
           fetch("/api/dashboard/revenue-by-plan"),
         ])
 
+      status = statsRes.status
       if (!statsRes.ok) throw new Error("Failed to fetch stats")
 
       setStats(await statsRes.json())
@@ -48,8 +54,14 @@ export function useDashboardStats() {
       setTicketsByStatus(await ticketsStatusRes.json())
       setRevenueByPlan(await revenueRes.json())
       setError(null)
+      log.debug({}, "Dashboard stats fetched")
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unknown error")
+      const message = e instanceof Error ? e.message : "Unknown error"
+      log.error(
+        { endpoint: "/api/dashboard", status, error: message },
+        "Failed to fetch dashboard stats"
+      )
+      setError(message)
     } finally {
       setLoading(false)
     }

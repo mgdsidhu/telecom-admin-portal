@@ -1,6 +1,9 @@
 "use client"
 
 import { useState, useEffect, useCallback, useRef } from "react"
+import { createLogger } from "@/lib/logger"
+
+const log = createLogger("useUsage")
 
 export interface UsageRecord {
   id: number
@@ -52,6 +55,8 @@ export function useUsage(filters: UsageFilters = {}) {
 
   const fetchRecords = useCallback(
     async (reset = true) => {
+      let url: string | undefined
+      let status: number | undefined
       try {
         if (reset) {
           setLoading(true)
@@ -61,7 +66,10 @@ export function useUsage(filters: UsageFilters = {}) {
           pageRef.current += 1
         }
 
-        const res = await fetch(buildUrl(pageRef.current))
+        url = buildUrl(pageRef.current)
+        log.debug({ endpoint: url, page: pageRef.current }, "Fetching usage records")
+        const res = await fetch(url)
+        status = res.status
         if (!res.ok) throw new Error("Failed to fetch usage records")
         const data: PagedResponse = await res.json()
 
@@ -74,8 +82,14 @@ export function useUsage(filters: UsageFilters = {}) {
         setHasNext(data.hasNext ?? false)
         setTotalElements(data.totalElements ?? 0)
         setError(null)
+        log.debug(
+          { count: data.content?.length, totalElements: data.totalElements },
+          "Usage records fetched"
+        )
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Unknown error")
+        const message = e instanceof Error ? e.message : "Unknown error"
+        log.error({ endpoint: url, status, error: message }, "Failed to fetch usage records")
+        setError(message)
       } finally {
         setLoading(false)
         setLoadingMore(false)

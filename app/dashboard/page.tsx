@@ -12,6 +12,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/s
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { HealthStatus } from "@/components/health-status"
 import { useDashboardStats } from "@/hooks/use-dashboard-stats"
+import { formatCompactCurrency, formatCurrency } from "@/lib/format"
 import { Users, DollarSign, Ticket, Smartphone } from "lucide-react"
 import {
   ChartContainer,
@@ -21,28 +22,29 @@ import {
 } from "@/components/ui/chart"
 import { Bar, BarChart, Pie, PieChart, XAxis, YAxis, CartesianGrid } from "recharts"
 
+// Kept out of ChartConfig: ChartStyle turns config keys into CSS custom properties, and plan
+// names with spaces ("Business Pro") produce invalid declarations.
+const planColors: Record<string, string> = {
+  Basic: "var(--chart-1)",
+  Standard: "var(--chart-2)",
+  Premium: "var(--chart-3)",
+  Unlimited: "var(--chart-4)",
+  "Family Share": "var(--chart-5)",
+  "Business Starter": "var(--chart-6)",
+  "Business Pro": "var(--chart-7)",
+  Student: "var(--chart-8)",
+}
+
+function planColor(name: string) {
+  return planColors[name] ?? "var(--chart-1)"
+}
+
 const customersByPlanConfig: ChartConfig = {
   value: { label: "Customers" },
-  Basic: { label: "Basic", color: "var(--chart-1)" },
-  Standard: { label: "Standard", color: "var(--chart-2)" },
-  Premium: { label: "Premium", color: "var(--chart-3)" },
-  Unlimited: { label: "Unlimited", color: "var(--chart-4)" },
-  Family: { label: "Family", color: "var(--chart-5)" },
-  "Business Starter": { label: "Business Starter", color: "var(--chart-6)" },
-  "Business Pro": { label: "Business Pro", color: "var(--chart-7)" },
-  Student: { label: "Student", color: "var(--chart-8)" },
 }
 
 const revenueByPlanConfig: ChartConfig = {
   revenue: { label: "Revenue" },
-  Basic: { label: "Basic", color: "var(--chart-1)" },
-  Standard: { label: "Standard", color: "var(--chart-2)" },
-  Premium: { label: "Premium", color: "var(--chart-3)" },
-  Unlimited: { label: "Unlimited", color: "var(--chart-4)" },
-  Family: { label: "Family", color: "var(--chart-5)" },
-  "Business Starter": { label: "Business Starter", color: "var(--chart-6)" },
-  "Business Pro": { label: "Business Pro", color: "var(--chart-7)" },
-  Student: { label: "Student", color: "var(--chart-8)" },
 }
 
 const devicesByStatusConfig: ChartConfig = {
@@ -59,6 +61,18 @@ const ticketsByStatusConfig: ChartConfig = {
   IN_PROGRESS: { label: "In Progress", color: "var(--chart-1)" },
   RESOLVED: { label: "Resolved", color: "var(--chart-3)" },
   CLOSED: { label: "Closed", color: "var(--chart-4)" },
+}
+
+function RevenueTooltipRow({ color, value }: { color?: string; value: number }) {
+  return (
+    <div className="flex w-full items-center gap-2">
+      <div className="h-2.5 w-2.5 shrink-0 rounded-[2px]" style={{ backgroundColor: color }} />
+      <span className="text-muted-foreground">Revenue</span>
+      <span className="text-foreground ml-auto font-mono font-medium tabular-nums">
+        {formatCurrency(value)}
+      </span>
+    </div>
+  )
 }
 
 export default function DashboardPage() {
@@ -121,7 +135,7 @@ export default function DashboardPage() {
 
         <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
           {/* KPI Cards */}
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-body-small">Active Customers</CardTitle>
@@ -138,9 +152,7 @@ export default function DashboardPage() {
                 <DollarSign className="text-muted-foreground h-4 w-4" />
               </CardHeader>
               <CardContent>
-                <div className="text-headline-2">
-                  ${stats?.monthly_revenue?.toFixed(2) || "0.00"}
-                </div>
+                <div className="text-headline-2">{formatCurrency(stats?.monthly_revenue ?? 0)}</div>
                 <p className="text-caption text-muted-foreground">From active subscriptions</p>
               </CardContent>
             </Card>
@@ -182,9 +194,7 @@ export default function DashboardPage() {
                     <Pie
                       data={customersByPlan.map((item) => ({
                         ...item,
-                        fill:
-                          customersByPlanConfig[item.name as keyof typeof customersByPlanConfig]
-                            ?.color || "var(--chart-1)",
+                        fill: planColor(item.name),
                       }))}
                       dataKey="value"
                       nameKey="name"
@@ -202,23 +212,43 @@ export default function DashboardPage() {
               </CardHeader>
               <CardContent>
                 <ChartContainer config={revenueByPlanConfig} className="h-[250px] w-full">
+                  {/* Horizontal bars (Recharts layout="vertical") keep every plan name readable;
+                      with names on the x-axis Recharts drops alternate labels on narrow cards. */}
                   <BarChart
                     accessibilityLayer
+                    layout="vertical"
+                    margin={{ left: 0, right: 16 }}
                     data={revenueByPlan.map((item) => ({
                       ...item,
-                      fill:
-                        revenueByPlanConfig[item.name as keyof typeof revenueByPlanConfig]?.color ||
-                        "var(--chart-1)",
+                      fill: planColor(item.name),
                     }))}
                   >
-                    <CartesianGrid vertical={false} />
-                    <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={10} />
-                    <YAxis
+                    <CartesianGrid horizontal={false} />
+                    <XAxis
+                      type="number"
                       tickLine={false}
                       axisLine={false}
-                      tickFormatter={(value) => `$${value}`}
+                      tickFormatter={(value: number) => formatCompactCurrency(value)}
                     />
-                    <ChartTooltip content={<ChartTooltipContent nameKey="name" />} />
+                    <YAxis
+                      dataKey="name"
+                      type="category"
+                      tickLine={false}
+                      axisLine={false}
+                      tickMargin={8}
+                      interval={0}
+                      width={120}
+                    />
+                    <ChartTooltip
+                      content={
+                        <ChartTooltipContent
+                          nameKey="name"
+                          formatter={(value, _name, item) => (
+                            <RevenueTooltipRow color={item.payload?.fill} value={Number(value)} />
+                          )}
+                        />
+                      }
+                    />
                     <Bar dataKey="revenue" radius={4} />
                   </BarChart>
                 </ChartContainer>

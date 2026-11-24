@@ -23,6 +23,7 @@ describe("usePlans", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
   })
 
   it("loads plans on mount and clears the loading flag", async () => {
@@ -37,6 +38,7 @@ describe("usePlans", () => {
   })
 
   it("surfaces an error message when the request fails", async () => {
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {})
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(null, false)))
 
     const { result } = renderHook(() => usePlans())
@@ -44,6 +46,26 @@ describe("usePlans", () => {
     await waitFor(() => expect(result.current.loading).toBe(false))
     expect(result.current.error).toBe("Failed to fetch plans")
     expect(result.current.plans).toEqual([])
+    expect(errorLog).toHaveBeenCalledWith(
+      "[usePlans] Failed to fetch plans",
+      expect.objectContaining({ endpoint: "/api/plans" })
+    )
+  })
+
+  it("throws when creating or updating a plan fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const { result } = renderHook(() => usePlans())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    vi.mocked(fetch).mockResolvedValue(jsonResponse(null, false))
+
+    await expect(result.current.createPlan({ name: "X", monthlyPrice: 1 })).rejects.toThrow(
+      "Failed to create plan"
+    )
+    await expect(result.current.updatePlan(1, { name: "X", monthlyPrice: 1 })).rejects.toThrow(
+      "Failed to update plan"
+    )
+    expect(result.current.plans).toEqual([basic])
   })
 
   it("appends the created plan to local state", async () => {
@@ -88,6 +110,7 @@ describe("usePlans", () => {
   })
 
   it("throws and leaves state untouched when a delete fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
     const { result } = renderHook(() => usePlans())
     await waitFor(() => expect(result.current.loading).toBe(false))
 

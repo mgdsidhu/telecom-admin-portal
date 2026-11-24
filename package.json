@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "packageManager": "pnpm@10.33.4",
+  "engines": {
+    "node": ">=22",
+    "pnpm": ">=10"
+  },
   "scripts": {
     "dev": "concurrently \"pnpm dev:frontend\" \"pnpm dev:backend\"",
     "dev:frontend": "next dev",
@@ -26,8 +30,9 @@
     "format:check": "prettier --check . && cd backend && ./gradlew formatCheck",
     "format:frontend": "prettier --write .",
     "format:backend": "cd backend && ./gradlew format",
-    "setup": "pnpm install --frozen-lockfile && pnpm setup:db",
-    "setup:db": "python3 scripts/seed-database.py",
+    "setup": "pnpm install --frozen-lockfile && pnpm setup:python && pnpm setup:db",
+    "setup:python": "python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r scripts/requirements.txt",
+    "setup:db": ".venv/bin/python scripts/seed-database.py",
     "reset:db": "rm -f backend/app.db && pnpm setup:db",
     "prepare": "husky"
   },
@@ -38,6 +43,18 @@
     ],
     "*.{json,md,css}": [
       "prettier --write"
+    ],
+    "backend/src/**/*.java": [
+      "sh -c 'cd backend && ./gradlew --quiet spotlessApply'"
+    ]
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "unrs-resolver"
+    ],
+    "ignoredBuiltDependencies": [
+      "msw"
     ]
   },
   "dependencies": {

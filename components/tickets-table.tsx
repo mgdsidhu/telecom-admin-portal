@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Pencil, Trash2 } from "lucide-react"
+import { stickyActionsClassName } from "@/components/table-scroll-area"
 import type { Ticket } from "@/hooks/use-tickets"
 
 interface TicketsTableProps {
@@ -43,7 +44,7 @@ export function TicketsTable({ tickets, onEdit, onDelete }: TicketsTableProps) {
           <TableHead>Priority</TableHead>
           <TableHead>Status</TableHead>
           <TableHead>Created</TableHead>
-          <TableHead className="w-[100px] text-right">Actions</TableHead>
+          <TableHead className={stickyActionsClassName}>Actions</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -51,7 +52,9 @@ export function TicketsTable({ tickets, onEdit, onDelete }: TicketsTableProps) {
           <TableRow key={ticket.id}>
             <TableCell className="font-medium">{ticket.id}</TableCell>
             <TableCell>{ticket.customer_name}</TableCell>
-            <TableCell className="max-w-[200px] truncate">{ticket.subject}</TableCell>
+            <TableCell className="max-w-[200px] truncate" title={ticket.subject}>
+              {ticket.subject}
+            </TableCell>
             <TableCell>
               <span
                 className={`rounded-full px-2 py-1 text-xs font-medium ${priorityColors[ticket.priority]}`}
@@ -69,12 +72,22 @@ export function TicketsTable({ tickets, onEdit, onDelete }: TicketsTableProps) {
             <TableCell className="text-muted-foreground">
               {ticket.created_at ? new Date(ticket.created_at).toLocaleDateString() : "-"}
             </TableCell>
-            <TableCell className="text-right">
+            <TableCell className={stickyActionsClassName}>
               <div className="flex justify-end gap-1">
-                <Button variant="ghost" size="icon" onClick={() => onEdit(ticket)}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Edit ticket ${ticket.id}`}
+                  onClick={() => onEdit(ticket)}
+                >
                   <Pencil className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" size="icon" onClick={() => onDelete(ticket)}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Delete ticket ${ticket.id}`}
+                  onClick={() => onDelete(ticket)}
+                >
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>

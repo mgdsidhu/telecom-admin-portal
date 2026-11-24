@@ -3,12 +3,20 @@ package com.example.telecom.controller;
 import com.example.telecom.model.SupportTicket;
 import com.example.telecom.repository.CustomerRepository;
 import com.example.telecom.repository.SupportTicketRepository;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.groups.Default;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.List;
@@ -29,16 +37,11 @@ public class SupportTicketController {
 
     @GetMapping
     public PagedResponse getTickets(@RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "50") int size, @RequestParam(required = false) String priority,
-            @RequestParam(required = false) String status, @RequestParam(required = false) Long customerId) {
+            @RequestParam(defaultValue = "50") int size,
+            @RequestParam(name = "priority", required = false) SupportTicket.Priority priorityEnum,
+            @RequestParam(name = "status", required = false) SupportTicket.Status statusEnum,
+            @RequestParam(required = false) Long customerId) {
         LOG.info("Fetching tickets");
-        SupportTicket.Priority priorityEnum = (priority != null && !priority.isEmpty())
-                ? SupportTicket.Priority.valueOf(priority)
-                : null;
-        SupportTicket.Status statusEnum = (status != null && !status.isEmpty())
-                ? SupportTicket.Status.valueOf(status)
-                : null;
-
         PageRequest pageRequest = PageRequest.of(Math.max(page, 0), Math.max(1, Math.min(size, 100)));
         Page<SupportTicket> result;
 
@@ -68,31 +71,34 @@ public class SupportTicketController {
     }
 
     @PostMapping
-    public ResponseEntity<TicketResponse> createTicket(@RequestBody TicketRequest request) {
+    public ResponseEntity<TicketResponse> createTicket(
+            @Validated({Default.class, OnCreate.class}) @RequestBody TicketRequest request) {
         LOG.info("Creating ticket");
         return customerRepository.findById(request.customerId()).map(customer -> {
-            SupportTicket ticket = new SupportTicket(customer, request.subject(), request.description(),
-                    SupportTicket.Priority.valueOf(request.priority()));
+            SupportTicket ticket = new SupportTicket(customer, request.subject(), request.descriptionOrEmpty(),
+                    request.priority());
             SupportTicket saved = repository.save(ticket);
             LOG.info("Ticket created: id={}", saved.getId());
             return ResponseEntity.ok(TicketResponse.from(saved));
-        }).orElseGet(() -> {
+        }).orElseThrow(() -> {
             LOG.warn("Customer not found for ticket creation: customerId={}", request.customerId());
-            return ResponseEntity.badRequest().build();
+            return new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Customer " + request.customerId() + " does not exist.");
         });
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<TicketResponse> updateTicket(@PathVariable Long id, @RequestBody TicketRequest request) {
+    public ResponseEntity<TicketResponse> updateTicket(@PathVariable Long id,
+            @Valid @RequestBody TicketRequest request) {
         LOG.info("Updating ticket: id={}", id);
         return repository.findById(id).map(ticket -> {
             ticket.setSubject(request.subject());
-            ticket.setDescription(request.description());
+            ticket.setDescription(request.descriptionOrEmpty());
             if (request.priority() != null) {
-                ticket.setPriority(SupportTicket.Priority.valueOf(request.priority()));
+                ticket.setPriority(request.priority());
             }
             if (request.status() != null) {
-                SupportTicket.Status newStatus = SupportTicket.Status.valueOf(request.status());
+                SupportTicket.Status newStatus = request.status();
                 ticket.setStatus(newStatus);
                 if (newStatus == SupportTicket.Status.RESOLVED || newStatus == SupportTicket.Status.CLOSED) {
                     ticket.setResolvedAt(Instant.now());
@@ -119,7 +125,15 @@ public class SupportTicketController {
         return ResponseEntity.noContent().build();
     }
 
-    public record TicketRequest(Long customerId, String subject, String description, String priority, String status) {
+    public record TicketRequest(@NotNull(groups = OnCreate.class) Long customerId,
+            @NotBlank @Size(max = 255) String subject, @Size(max = 10_000) String description,
+            @NotNull(groups = OnCreate.class) SupportTicket.Priority priority, SupportTicket.Status status) {
+
+        // The UI omits an empty description, but support_tickets.description is NOT
+        // NULL.
+        String descriptionOrEmpty() {
+            return description != null ? description : "";
+        }
     }
 
     public record PagedResponse(List<TicketResponse> content, int page, int totalPages, long totalElements,

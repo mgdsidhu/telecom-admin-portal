@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button"
 import { X, Loader2 } from "lucide-react"
 import { HealthStatus } from "@/components/health-status"
 import { UsageTable } from "@/components/usage-table"
+import { TableScrollArea } from "@/components/table-scroll-area"
 import { useUsage, type UsageFilters } from "@/hooks/use-usage"
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll"
 
@@ -158,7 +159,7 @@ export default function UsagePage() {
               ) : error ? (
                 <div className="py-8 text-center text-red-500">{error}</div>
               ) : (
-                <div ref={scrollRef} className="h-full overflow-auto">
+                <TableScrollArea ref={scrollRef}>
                   <UsageTable records={records} />
                   {loadingMore && (
                     <div className="text-muted-foreground flex items-center justify-center py-4">
@@ -171,7 +172,7 @@ export default function UsagePage() {
                       End of results
                     </div>
                   )}
-                </div>
+                </TableScrollArea>
               )}
             </CardContent>
           </Card>

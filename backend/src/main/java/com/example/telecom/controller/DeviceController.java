@@ -3,6 +3,9 @@ package com.example.telecom.controller;
 import com.example.telecom.model.Device;
 import com.example.telecom.repository.CustomerRepository;
 import com.example.telecom.repository.DeviceRepository;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
@@ -48,7 +51,7 @@ public class DeviceController {
     }
 
     @PostMapping
-    public DeviceResponse createDevice(@RequestBody DeviceRequest request) {
+    public DeviceResponse createDevice(@Valid @RequestBody DeviceRequest request) {
         LOG.info("Creating device");
         Device device = new Device(request.imei(), request.model(), request.simNumber());
         if (request.customerId() != null) {
@@ -65,14 +68,15 @@ public class DeviceController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<DeviceResponse> updateDevice(@PathVariable Long id, @RequestBody DeviceRequest request) {
+    public ResponseEntity<DeviceResponse> updateDevice(@PathVariable Long id,
+            @Valid @RequestBody DeviceRequest request) {
         LOG.info("Updating device: id={}", id);
         return repository.findById(id).map(device -> {
             device.setImei(request.imei());
             device.setModel(request.model());
             device.setSimNumber(request.simNumber());
             if (request.status() != null) {
-                device.setStatus(Device.Status.valueOf(request.status()));
+                device.setStatus(request.status());
             }
             if (request.customerId() != null) {
                 customerRepository.findById(request.customerId()).ifPresent(customer -> {
@@ -80,7 +84,7 @@ public class DeviceController {
                     device.setStatus(Device.Status.ASSIGNED);
                     device.setAssignedAt(Instant.now());
                 });
-            } else if (request.status() != null && "AVAILABLE".equals(request.status())) {
+            } else if (request.status() == Device.Status.AVAILABLE) {
                 device.setCustomer(null);
                 device.setAssignedAt(null);
             }
@@ -105,7 +109,8 @@ public class DeviceController {
         return ResponseEntity.noContent().build();
     }
 
-    public record DeviceRequest(String imei, String model, String simNumber, Long customerId, String status) {
+    public record DeviceRequest(@NotBlank @Size(max = 64) String imei, @NotBlank @Size(max = 100) String model,
+            @NotBlank @Size(max = 64) String simNumber, Long customerId, Device.Status status) {
     }
 
     public record DeviceResponse(Long id, String imei, String model, String sim_number, Long customer_id,

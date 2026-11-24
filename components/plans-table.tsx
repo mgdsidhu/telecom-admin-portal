@@ -10,7 +10,9 @@ import {
 } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Pencil, Trash2 } from "lucide-react"
+import { stickyActionsClassName } from "@/components/table-scroll-area"
 import type { Plan } from "@/hooks/use-plans"
+import { formatCurrency } from "@/lib/format"
 
 interface PlansTableProps {
   plans: Plan[]
@@ -32,7 +34,7 @@ export function PlansTable({ plans, onEdit, onDelete }: PlansTableProps) {
           <TableHead className="text-right">Minutes</TableHead>
           <TableHead className="text-right">SMS</TableHead>
           <TableHead>Status</TableHead>
-          <TableHead className="w-[100px] text-right">Actions</TableHead>
+          <TableHead className={stickyActionsClassName}>Actions</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -40,7 +42,9 @@ export function PlansTable({ plans, onEdit, onDelete }: PlansTableProps) {
           <TableRow key={plan.id}>
             <TableCell className="font-medium">{plan.id}</TableCell>
             <TableCell>{plan.name}</TableCell>
-            <TableCell className="text-right">${plan.monthly_price.toFixed(2)}</TableCell>
+            <TableCell className="text-right tabular-nums">
+              {formatCurrency(plan.monthly_price)}
+            </TableCell>
             <TableCell className="text-right">
               {formatLimit(plan.data_limit_gb)}
               {plan.data_limit_gb ? " GB" : ""}
@@ -54,12 +58,22 @@ export function PlansTable({ plans, onEdit, onDelete }: PlansTableProps) {
                 {plan.is_active ? "Active" : "Inactive"}
               </span>
             </TableCell>
-            <TableCell className="text-right">
+            <TableCell className={stickyActionsClassName}>
               <div className="flex justify-end gap-1">
-                <Button variant="ghost" size="icon" onClick={() => onEdit(plan)}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Edit plan ${plan.id}`}
+                  onClick={() => onEdit(plan)}
+                >
                   <Pencil className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" size="icon" onClick={() => onDelete(plan)}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Delete plan ${plan.id}`}
+                  onClick={() => onDelete(plan)}
+                >
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>

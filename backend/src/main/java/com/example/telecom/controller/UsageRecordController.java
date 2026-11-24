@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -28,17 +29,14 @@ public class UsageRecordController {
 
     @GetMapping
     public PagedResponse getUsageRecords(@RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "50") int size, @RequestParam(required = false) String type,
-            @RequestParam(required = false) Long customerId, @RequestParam(required = false) String dateFrom,
-            @RequestParam(required = false) String dateTo) {
+            @RequestParam(defaultValue = "50") int size,
+            @RequestParam(name = "type", required = false) UsageRecord.Type typeEnum,
+            @RequestParam(required = false) Long customerId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo) {
         LOG.info("Fetching usage records");
-        UsageRecord.Type typeEnum = (type != null && !type.isEmpty()) ? UsageRecord.Type.valueOf(type) : null;
-        Instant from = (dateFrom != null && !dateFrom.isEmpty())
-                ? LocalDate.parse(dateFrom).atStartOfDay().toInstant(ZoneOffset.UTC)
-                : null;
-        Instant to = (dateTo != null && !dateTo.isEmpty())
-                ? LocalDate.parse(dateTo).plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC)
-                : null;
+        Instant from = dateFrom != null ? dateFrom.atStartOfDay().toInstant(ZoneOffset.UTC) : null;
+        Instant to = dateTo != null ? dateTo.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC) : null;
 
         PageRequest pageRequest = PageRequest.of(Math.max(page, 0), Math.max(1, Math.min(size, 100)));
         Page<UsageRecord> result;

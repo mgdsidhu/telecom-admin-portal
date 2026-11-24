@@ -1,0 +1,45 @@
+name: Bug report
+description: Something in the portal or API behaves incorrectly
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, including any error message or failing API response.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Page URL or API request, and the exact steps. Include the X-Request-Id response header if you have it.
+      placeholder: |
+        1. Open http://localhost:3000/customers
+        2. Click "Add Customer"
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Frontend (Next.js)
+        - Backend API (Spring Boot)
+        - Database seeding
+        - Tooling / CI
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant backend or browser console output. Do not paste real customer data.
+      render: shell

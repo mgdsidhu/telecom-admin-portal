@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback, useRef } from "react"
+import { apiError } from "@/lib/api-error"
 import { createLogger } from "@/lib/logger"
 
 const log = createLogger("useTickets")
@@ -70,6 +71,8 @@ export function useTickets(filters: TicketFilters = {}) {
 
   const fetchTickets = useCallback(
     async (reset = true) => {
+      let url: string | undefined
+      let status: number | undefined
       try {
         if (reset) {
           setLoading(true)
@@ -80,7 +83,9 @@ export function useTickets(filters: TicketFilters = {}) {
         }
 
         log.info({ page: pageRef.current, filters }, "Fetching tickets")
-        const res = await fetch(buildUrl(pageRef.current))
+        url = buildUrl(pageRef.current)
+        const res = await fetch(url)
+        status = res.status
         if (!res.ok) throw new Error("Failed to fetch tickets")
         const data: PagedResponse = await res.json()
 
@@ -99,7 +104,7 @@ export function useTickets(filters: TicketFilters = {}) {
         )
       } catch (e) {
         const message = e instanceof Error ? e.message : "Unknown error"
-        log.error({ error: e }, "Failed to fetch tickets")
+        log.error({ endpoint: url, status, error: message }, "Failed to fetch tickets")
         setError(message)
       } finally {
         setLoading(false)
@@ -125,7 +130,7 @@ export function useTickets(filters: TicketFilters = {}) {
       })
       if (!res.ok) {
         log.error({ status: res.status }, "Failed to create ticket")
-        throw new Error("Failed to create ticket")
+        throw await apiError(res, "Failed to create ticket")
       }
       const newTicket = await res.json()
       log.info({ ticketId: newTicket.id }, "Ticket created")
@@ -144,7 +149,7 @@ export function useTickets(filters: TicketFilters = {}) {
     })
     if (!res.ok) {
       log.error({ ticketId: id, status: res.status }, "Failed to update ticket")
-      throw new Error("Failed to update ticket")
+      throw await apiError(res, "Failed to update ticket")
     }
     const updated = await res.json()
     log.info({ ticketId: id, status: updated.status }, "Ticket updated")
@@ -159,7 +164,7 @@ export function useTickets(filters: TicketFilters = {}) {
     })
     if (!res.ok) {
       log.error({ ticketId: id, status: res.status }, "Failed to delete ticket")
-      throw new Error("Failed to delete ticket")
+      throw await apiError(res, "Failed to delete ticket")
     }
     log.info({ ticketId: id }, "Ticket deleted")
     setTickets((prev) => prev.filter((t) => t.id !== id))
