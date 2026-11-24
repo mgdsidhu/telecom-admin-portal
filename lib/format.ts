@@ -7,6 +7,8 @@ const compactCurrencyFormatter = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
   notation: "compact",
+  // Without an explicit minimum, Node 22's ICU pads to "$10.0K" while Node 24 prints "$10K".
+  minimumFractionDigits: 0,
   maximumFractionDigits: 1,
 })
 
