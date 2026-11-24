@@ -45,10 +45,12 @@ function TicketForm({
   const [priority, setPriority] = useState(ticket?.priority ?? "MEDIUM")
   const [status, setStatus] = useState(ticket?.status ?? "OPEN")
   const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setSubmitting(true)
+    setSubmitError(null)
     try {
       if (isEditing) {
         const data: TicketUpdate = {
@@ -68,6 +70,8 @@ function TicketForm({
         await onSubmit(data)
       }
       onCancel()
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Something went wrong")
     } finally {
       setSubmitting(false)
     }
@@ -124,7 +128,7 @@ function TicketForm({
               value={priority}
               onValueChange={(v) => setPriority(v as "LOW" | "MEDIUM" | "HIGH" | "URGENT")}
             >
-              <SelectTrigger>
+              <SelectTrigger id="priority">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -144,7 +148,7 @@ function TicketForm({
                   setStatus(v as "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED")
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger id="status">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -157,6 +161,11 @@ function TicketForm({
             </div>
           )}
         </div>
+        {submitError && (
+          <p role="alert" className="text-sm text-red-500">
+            {submitError}
+          </p>
+        )}
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel}>

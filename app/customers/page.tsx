@@ -27,6 +27,7 @@ import {
 import { Plus } from "lucide-react"
 import { HealthStatus } from "@/components/health-status"
 import { CustomersTable } from "@/components/customers-table"
+import { TableScrollArea } from "@/components/table-scroll-area"
 import { CustomerFormDialog } from "@/components/customer-form-dialog"
 import {
   useCustomers,
@@ -116,13 +117,13 @@ export default function CustomersPage() {
               ) : error ? (
                 <div className="py-8 text-center text-red-500">{error}</div>
               ) : (
-                <div className="h-full overflow-auto">
+                <TableScrollArea>
                   <CustomersTable
                     customers={customers}
                     onEdit={handleEdit}
                     onDelete={handleDeleteClick}
                   />
-                </div>
+                </TableScrollArea>
               )}
             </CardContent>
           </Card>

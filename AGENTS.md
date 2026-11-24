@@ -1,0 +1,99 @@
+# AGENTS.md
+
+Guidance for coding agents (and humans) working in this repository. The README covers the
+product and setup in more depth; this file is the short list of things you need to work
+safely and verify your changes.
+
+## Project shape
+
+- `app/`, `components/`, `hooks/`, `lib/`: Next.js 16 (App Router, React 19, TypeScript,
+  Tailwind 4, shadcn/ui). Every page is a client component that loads data through a hook
+  in `hooks/`.
+- `backend/`: Spring Boot 4 / Java 21 REST API on port 8080, SQLite file `backend/app.db`.
+  Controllers in `controller/`, JPA entities in `model/`, Spring Data repositories in
+  `repository/`.
+- `scripts/seed-database.py`: deterministic seeder that (re)creates `backend/app.db`.
+- `__tests__/`: Vitest + Testing Library. `e2e/`: Playwright UI and API tests.
+  `backend/src/test/`: JUnit 5 + MockMvc.
+
+The Next.js dev server proxies `/api/*` to `BACKEND_URL` (default `http://localhost:8080`),
+so frontend code always calls relative `/api/...` URLs.
+
+After editing `next.config.ts` or `package.json`, stop and restart `pnpm dev` yourself. Next.js
+restarts automatically, but in 16.3.5 that in-place restart stops applying `allowedDevOrigins`,
+and pages opened via `127.0.0.1` stay stuck on their loading state.
+
+## Setup
+
+```bash
+pnpm run setup        # NOT `pnpm setup` (that is a pnpm built-in and does nothing here)
+pnpm dev              # frontend :3000 + backend :8080
+```
+
+Requires Node 22+, pnpm 10 (`corepack enable`), Java 21 on `PATH` or `JAVA_HOME`, and
+Python 3.10+. The dev container in `.devcontainer/` provides all of them. Backend tests do not
+need the seeded database (they use in-memory SQLite); the running app and `pnpm test:e2e` do.
+
+## Verify every change
+
+Run what CI runs before you consider a change done:
+
+| Changed            | Commands                                                                            |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| Frontend           | `pnpm lint`, `pnpm format:check`, `pnpm test:frontend:coverage`, `pnpm build`       |
+| Backend            | `pnpm format:check`, `pnpm lint:backend`, `pnpm test:backend`, `pnpm build:backend` |
+| API or UI behavior | also `pnpm test:e2e` (starts or reuses both dev servers)                            |
+
+Fix formatting with `pnpm format` (Prettier + Spotless). `pnpm build:backend` runs every
+Gradle check (Spotless, SpotBugs, PMD on main and test code, tests), so it is the closest
+local match to the backend CI job.
+
+For UI changes, open the affected pages in a browser and use the feature; unit tests do not
+prove a page renders with real data.
+
+## Conventions
+
+- **API field naming:** request bodies are camelCase (`firstName`, `planId`), response bodies
+  are snake_case (`first_name`, `plan_id`). Keep it that way.
+- **Frontend types are hand-written** in `hooks/use-*.ts`. If you change a response or
+  request shape, update the hook type, the backend record, and `e2e/api-contract.spec.ts`.
+  That spec fails to type-check when a hook type and its field list drift apart, and fails
+  at runtime when the API and the type disagree.
+- **Pages must not import `useEffect`** (ESLint enforces it). Put data fetching and side
+  effects in `hooks/`.
+- **No `alert`/`confirm`/`prompt`**: use `AlertDialog`/`Dialog` from `components/ui/`.
+- `components/ui/` is generated shadcn/ui code; change it only when necessary. It is
+  excluded from coverage.
+- Use `createLogger("<context>")` from `lib/logger.ts` in hooks for failures and key fetches.
+  Never log names, emails, or phone numbers.
+- Format money with the shared helpers in `lib/` rather than hand-building `$` strings.
+- Commits must follow Conventional Commits (`feat:`, `fix(api):`, `chore:`, ...). The
+  `commit-msg` hook rejects anything else. The `pre-commit` hook formats staged files.
+
+## Data and safety
+
+- All data is generated. Never add real customer data, and never commit `backend/app.db`
+  or `.env*` files other than `.env.example`.
+- `pnpm reset:db` restores the seeded database if a test or manual check changed it.
+- The API is unauthenticated by design (local demo only). Do not expose it publicly.
+
+## Debugging
+
+- **Logs:** the backend logs ECS JSON to the console by default. Set `LOG_FORMAT=` (empty)
+  for plain-text lines, or `LOG_FORMAT=logstash` / `gelf` for other structured formats.
+  Every log line carries a `requestId`.
+- **Request IDs:** every response has an `X-Request-Id` header (an incoming one is reused if
+  it is safe, otherwise a UUID is generated). Search the backend log for that ID to see
+  everything one request did.
+- **Errors:** API errors are RFC 9457 `application/problem+json` bodies with `title`,
+  `status`, `detail`, `instance`, `requestId`, and `errors[]` (`field`, `message`) for
+  validation failures. Validation, malformed JSON, bad enum values, and bad parameter types
+  return 400; constraint conflicts (e.g. duplicate email) return 409; unknown IDs return 404
+  with an empty body; unexpected failures return 500 with a generic message and are logged
+  with a stack trace.
+- **Health and metrics:** `GET /api/health` (used by the UI and Playwright),
+  `/actuator/health`, `/actuator/info`, `/actuator/metrics`.
+- **API docs:** Swagger UI at `http://localhost:8080/swagger-ui.html`, OpenAPI JSON at
+  `/v3/api-docs`.
+- **Frontend:** `lib/logger.ts` logs to the browser console (debug/info only in development).
+- **Database:** `sqlite3 backend/app.db` to inspect data directly; `pnpm reset:db` to restore it.

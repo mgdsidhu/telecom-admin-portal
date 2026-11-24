@@ -36,6 +36,7 @@ import {
 import { Plus, X, Loader2 } from "lucide-react"
 import { HealthStatus } from "@/components/health-status"
 import { TicketsTable } from "@/components/tickets-table"
+import { TableScrollArea } from "@/components/table-scroll-area"
 import { TicketFormDialog } from "@/components/ticket-form-dialog"
 import {
   useTickets,
@@ -229,7 +230,7 @@ export default function TicketsPage() {
               ) : error ? (
                 <div className="py-8 text-center text-red-500">{error}</div>
               ) : (
-                <div ref={scrollRef} className="h-full overflow-auto">
+                <TableScrollArea ref={scrollRef}>
                   <TicketsTable
                     tickets={tickets}
                     onEdit={handleEdit}
@@ -246,7 +247,7 @@ export default function TicketsPage() {
                       End of results
                     </div>
                   )}
-                </div>
+                </TableScrollArea>
               )}
             </CardContent>
           </Card>

@@ -25,6 +25,8 @@ repositories {
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-web'
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	implementation 'org.springframework.boot:spring-boot-starter-actuator'
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.8'
 	runtimeOnly 'org.xerial:sqlite-jdbc:3.47.1.0'
 	implementation 'org.hibernate.orm:hibernate-community-dialects:7.0.0.Final'
@@ -32,6 +34,11 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	spotbugsPlugins 'com.h3xstream.findsecbugs:findsecbugs-plugin:1.13.0'
+}
+
+// Skip the plain (non-executable) jar so `java -jar build/libs/*.jar` matches only the boot jar.
+tasks.named('jar') {
+	enabled = false
 }
 
 tasks.named('test') {
@@ -122,11 +129,13 @@ pmdMain {
 
 pmdTest {
 	source = sourceSets.test.allJava
+	ruleSetFiles = files("${rootDir}/config/pmd-test-ruleset.xml")
+	ruleSets = []
 }
 
-// Combined lint task
+// Combined lint task (same static analysis that `check`/`build` runs)
 tasks.register('lint') {
-	dependsOn 'spotbugsMain', 'pmdMain'
+	dependsOn 'spotbugsMain', 'spotbugsTest', 'pmdMain', 'pmdTest'
 	description = 'Run all static analysis tools'
 	group = 'verification'
 }

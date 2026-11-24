@@ -14,6 +14,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  secrets:
+    name: Secret Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+
+      - name: Scan commits for secrets
+        uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
+        with:
+          extra_args: --results=verified,unknown
+
   frontend:
     name: Frontend
     runs-on: ubuntu-latest
@@ -136,9 +150,7 @@ jobs:
         run: pnpm exec playwright install chromium
 
       - name: Setup database
-        run: |
-          python3 -m pip install --requirement scripts/requirements.txt
-          python3 scripts/seed-database.py
+        run: pnpm setup:python && pnpm setup:db
 
       - name: Run E2E tests
         run: pnpm test:e2e

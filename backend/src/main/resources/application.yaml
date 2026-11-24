@@ -6,6 +6,30 @@ spring:
     driver-class-name: org.sqlite.JDBC
   jpa:
     database-platform: org.hibernate.community.dialect.SQLiteDialect
+    open-in-view: false
     hibernate:
       ddl-auto: none
     show-sql: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: ${spring.application.name}
+    description: Telecom administration portal API
+
+# JSON (Elastic Common Schema) console logs by default. LOG_FORMAT accepts ecs, logstash or gelf;
+# set it to an empty string (LOG_FORMAT=) for plain-text logs.
+logging:
+  structured:
+    format:
+      console: ${LOG_FORMAT:ecs}
+  pattern:
+    correlation: "[%X{requestId:-}] "

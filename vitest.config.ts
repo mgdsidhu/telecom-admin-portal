@@ -18,7 +18,23 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "json", "html", "lcov"],
       reportsDirectory: "./coverage",
-      exclude: ["node_modules/**", "e2e/**", "**/*.config.*", "**/*.d.ts", "components/ui/**"],
+      // Vitest 4 only reports files that tests import unless include is set; listing the
+      // source roots keeps untested files in the denominator.
+      include: [
+        "app/**/*.{ts,tsx}",
+        "components/**/*.{ts,tsx}",
+        "hooks/**/*.{ts,tsx}",
+        "lib/**/*.{ts,tsx}",
+      ],
+      exclude: [
+        "node_modules/**",
+        "e2e/**",
+        "**/*.config.*",
+        "**/*.d.ts",
+        "components/ui/**",
+        "__tests__/**",
+        "**/*.test.{ts,tsx}",
+      ],
     },
   },
   resolve: {

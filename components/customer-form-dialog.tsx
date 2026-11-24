@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/select"
 import type { Customer, CustomerCreate, CustomerUpdate } from "@/hooks/use-customers"
 import type { Plan } from "@/hooks/use-plans"
+import { formatCurrency } from "@/lib/format"
 
 interface CustomerFormDialogProps {
   open: boolean
@@ -50,10 +51,12 @@ function CustomerForm({
   const [status, setStatus] = useState(customer?.status ?? "ACTIVE")
   const [balance, setBalance] = useState(customer?.balance?.toString() ?? "0")
   const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setSubmitting(true)
+    setSubmitError(null)
     try {
       const data: CustomerCreate | CustomerUpdate = {
         firstName,
@@ -66,6 +69,8 @@ function CustomerForm({
       }
       await onSubmit(data)
       onCancel()
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Something went wrong")
     } finally {
       setSubmitting(false)
     }
@@ -119,7 +124,7 @@ function CustomerForm({
         <div className="space-y-2">
           <Label htmlFor="plan">Plan</Label>
           <Select value={planId} onValueChange={setPlanId} required>
-            <SelectTrigger>
+            <SelectTrigger id="plan">
               <SelectValue placeholder="Select a plan" />
             </SelectTrigger>
             <SelectContent>
@@ -127,7 +132,7 @@ function CustomerForm({
                 .filter((p) => p.is_active)
                 .map((plan) => (
                   <SelectItem key={plan.id} value={plan.id.toString()}>
-                    {plan.name} - ${plan.monthly_price}/mo
+                    {plan.name} - {formatCurrency(plan.monthly_price)}/mo
                   </SelectItem>
                 ))}
             </SelectContent>
@@ -140,7 +145,7 @@ function CustomerForm({
               value={status}
               onValueChange={(v) => setStatus(v as "ACTIVE" | "SUSPENDED" | "CANCELLED")}
             >
-              <SelectTrigger>
+              <SelectTrigger id="status">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -161,6 +166,11 @@ function CustomerForm({
             onChange={(e) => setBalance(e.target.value)}
           />
         </div>
+        {submitError && (
+          <p role="alert" className="text-sm text-red-500">
+            {submitError}
+          </p>
+        )}
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel}>

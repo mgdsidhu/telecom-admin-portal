@@ -11,7 +11,6 @@ import com.example.telecom.repository.SupportTicketRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -38,10 +37,8 @@ class DashboardControllerTest {
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders
-                .standaloneSetup(
-                        new DashboardController(customerRepository, planRepository, deviceRepository, ticketRepository))
-                .build();
+        mockMvc = ApiMockMvc.standalone(
+                new DashboardController(customerRepository, planRepository, deviceRepository, ticketRepository));
 
         Plan basic = plan(1L, "Basic", "20.00");
         Plan standard = plan(2L, "Standard", "40.00");

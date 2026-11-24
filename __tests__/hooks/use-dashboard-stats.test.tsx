@@ -30,6 +30,7 @@ function stubFetch(overrides: { failStats?: boolean } = {}) {
 describe("useDashboardStats", () => {
   afterEach(() => {
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
   })
 
   it("fetches every dashboard endpoint once", async () => {
@@ -57,6 +58,7 @@ describe("useDashboardStats", () => {
   })
 
   it("reports an error and leaves stats null when the stats call fails", async () => {
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {})
     stubFetch({ failStats: true })
     const { result } = renderHook(() => useDashboardStats())
 
@@ -64,6 +66,20 @@ describe("useDashboardStats", () => {
 
     expect(result.current.error).toBe("Failed to fetch stats")
     expect(result.current.stats).toBeNull()
+    expect(errorLog).toHaveBeenCalledWith(
+      "[useDashboardStats] Failed to fetch dashboard stats",
+      expect.objectContaining({ endpoint: "/api/dashboard" })
+    )
+  })
+
+  it("falls back to a generic message for non-Error rejections", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue("boom"))
+    const { result } = renderHook(() => useDashboardStats())
+
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    expect(result.current.error).toBe("Unknown error")
   })
 
   it("refetches on demand", async () => {

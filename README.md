@@ -36,15 +36,22 @@ A telecom user administration system built with Next.js and Spring Boot.
 
 ### Prerequisites
 
-- Node.js 22+
-- Java 21+
-- pnpm
+- Node.js 22+ (`.nvmrc` pins 22)
+- pnpm 10 (`corepack enable` installs the version pinned in `package.json`)
+- Java 21 (the Gradle wrapper downloads Gradle itself)
+- Python 3.10+ with the `venv` module (for the database seeder)
+
+Or open the repo in the dev container (`.devcontainer/`), which installs all of the above,
+seeds the database, and installs Playwright's Chromium.
 
 ### Setup
 
 ```bash
-pnpm setup    # Install deps + seed database with production-like data
+pnpm run setup   # Install deps, create .venv with the seeder dependency, seed the database
 ```
+
+Use `pnpm run setup`, not `pnpm setup`: `pnpm setup` is a built-in pnpm command that
+configures pnpm itself and never runs this project's script.
 
 Or install without seeding:
 
@@ -52,9 +59,20 @@ Or install without seeding:
 pnpm install
 ```
 
+### Environment variables
+
+Every variable has a default, so none are required. See `.env.example`.
+
+| Variable       | Default                 | Used by                                                             |
+| -------------- | ----------------------- | ------------------------------------------------------------------- |
+| `BACKEND_URL`  | `http://localhost:8080` | Next.js `/api` proxy, Playwright                                    |
+| `FRONTEND_URL` | `http://localhost:3000` | Playwright                                                          |
+| `LOG_FORMAT`   | `ecs`                   | Backend console log format (empty = plain text; `logstash`, `gelf`) |
+
 ### Database Seeding
 
-The Python seeder (`scripts/seed-database.py`) generates production-like data:
+The Python seeder (`scripts/seed-database.py`) generates production-like data
+(fixed random seed, so every run produces the same data):
 
 | Entity          | Count    |
 | --------------- | -------- |
@@ -65,16 +83,9 @@ The Python seeder (`scripts/seed-database.py`) generates production-like data:
 | Support Tickets | 250      |
 
 ```bash
-pnpm setup:db   # Run seeder
-pnpm reset:db   # Delete DB + re-seed
-```
-
-Create a Python virtual environment and install the pinned seeder dependency:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r scripts/requirements.txt
+pnpm setup:python   # Create .venv and install the hash-pinned seeder dependency
+pnpm setup:db       # Run the seeder (writes backend/app.db)
+pnpm reset:db       # Delete backend/app.db and re-seed
 ```
 
 ### Development
@@ -85,7 +96,7 @@ Run both frontend and backend:
 pnpm dev
 ```
 
-- Frontend: http://localhost:3000
+- Frontend: http://localhost:3000 (`http://127.0.0.1:3000` also works)
 - Backend: http://localhost:8080
 
 Or run separately:
@@ -98,16 +109,30 @@ pnpm dev:backend    # Backend only
 ### Testing
 
 ```bash
-pnpm test           # All tests
-pnpm test:frontend  # Vitest
-pnpm test:backend   # Gradle test
+pnpm test                     # Frontend + backend unit tests
+pnpm test:frontend            # Vitest
+pnpm test:frontend:coverage   # Vitest with coverage (coverage/)
+pnpm test:backend             # Gradle test
+pnpm test:backend:coverage    # Gradle test + JaCoCo (backend/build/reports/jacoco/)
+pnpm test:e2e                 # Playwright (needs a seeded database and Java)
 ```
 
-### Linting
+`pnpm test:e2e` starts both dev servers itself, or reuses ones already running locally.
+Install the browser once with `pnpm exec playwright install chromium`.
+
+### Linting and formatting
 
 ```bash
-pnpm lint
+pnpm lint            # ESLint + TypeScript type check
+pnpm lint:backend    # SpotBugs + PMD
+pnpm lint:all        # Both
+pnpm format:check    # Prettier + Spotless check (what CI runs)
+pnpm format          # Apply Prettier + Spotless
+pnpm build:backend   # Full Gradle build, including all checks
 ```
+
+A Husky pre-commit hook formats staged files (Prettier/ESLint, and Spotless for Java), and a
+commit-msg hook enforces Conventional Commits (`feat: ...`, `fix(api): ...`).
 
 ## Application Pages
 
@@ -135,11 +160,23 @@ pnpm lint
 ## API Documentation
 
 Start the backend, then open the Swagger UI at
-`http://localhost:8080/swagger-ui.html`.
+`http://localhost:8080/swagger-ui.html` (OpenAPI JSON at `/v3/api-docs`).
+
+Operational endpoints: `/actuator/health`, `/actuator/info`, `/actuator/metrics`.
+
+Errors are returned as RFC 9457 `application/problem+json` (`title`, `status`, `detail`,
+`requestId`, and `errors[]` for field validation failures). Unknown IDs return 404 with an
+empty body. Every response carries an
+`X-Request-Id` header that also appears in the backend logs.
 
 ## Project Structure
 
 ```
+├── AGENTS.md               # Instructions for coding agents
+├── .devcontainer/          # Reproducible dev environment
+├── .github/                # CI, Dependabot, templates, CODEOWNERS
+├── __tests__/              # Vitest unit tests
+├── e2e/                    # Playwright end-to-end and API contract tests
 ├── app/                    # Next.js pages
 │   ├── dashboard/          # Dashboard with KPIs/charts
 │   ├── customers/          # Customer management

@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Pencil, Trash2 } from "lucide-react"
+import { stickyActionsClassName } from "@/components/table-scroll-area"
 import type { Device } from "@/hooks/use-devices"
 
 interface DevicesTableProps {
@@ -28,7 +29,7 @@ const statusColors: Record<string, string> = {
 export function DevicesTable({ devices, onEdit, onDelete }: DevicesTableProps) {
   return (
     <Table>
-      <TableHeader>
+      <TableHeader className="bg-background sticky top-0 z-10">
         <TableRow>
           <TableHead className="w-[60px]">ID</TableHead>
           <TableHead>IMEI</TableHead>
@@ -36,7 +37,7 @@ export function DevicesTable({ devices, onEdit, onDelete }: DevicesTableProps) {
           <TableHead>SIM Number</TableHead>
           <TableHead>Customer</TableHead>
           <TableHead>Status</TableHead>
-          <TableHead className="w-[100px] text-right">Actions</TableHead>
+          <TableHead className={stickyActionsClassName}>Actions</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -54,12 +55,22 @@ export function DevicesTable({ devices, onEdit, onDelete }: DevicesTableProps) {
                 {device.status}
               </span>
             </TableCell>
-            <TableCell className="text-right">
+            <TableCell className={stickyActionsClassName}>
               <div className="flex justify-end gap-1">
-                <Button variant="ghost" size="icon" onClick={() => onEdit(device)}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Edit device ${device.id}`}
+                  onClick={() => onEdit(device)}
+                >
                   <Pencil className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" size="icon" onClick={() => onDelete(device)}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Delete device ${device.id}`}
+                  onClick={() => onDelete(device)}
+                >
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>

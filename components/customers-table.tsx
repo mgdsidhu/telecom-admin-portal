@@ -10,7 +10,9 @@ import {
 } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Pencil, Trash2 } from "lucide-react"
+import { stickyActionsClassName } from "@/components/table-scroll-area"
 import type { Customer } from "@/hooks/use-customers"
+import { formatCurrency } from "@/lib/format"
 
 interface CustomersTableProps {
   customers: Customer[]
@@ -36,7 +38,7 @@ export function CustomersTable({ customers, onEdit, onDelete }: CustomersTablePr
           <TableHead>Plan</TableHead>
           <TableHead>Status</TableHead>
           <TableHead className="text-right">Balance</TableHead>
-          <TableHead className="w-[100px] text-right">Actions</TableHead>
+          <TableHead className={stickyActionsClassName}>Actions</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -46,7 +48,12 @@ export function CustomersTable({ customers, onEdit, onDelete }: CustomersTablePr
             <TableCell>
               {customer.first_name} {customer.last_name}
             </TableCell>
-            <TableCell className="text-muted-foreground">{customer.email}</TableCell>
+            <TableCell
+              className="text-muted-foreground max-w-[16rem] truncate"
+              title={customer.email}
+            >
+              {customer.email}
+            </TableCell>
             <TableCell>{customer.phone}</TableCell>
             <TableCell>{customer.plan_name || "-"}</TableCell>
             <TableCell>
@@ -56,13 +63,25 @@ export function CustomersTable({ customers, onEdit, onDelete }: CustomersTablePr
                 {customer.status}
               </span>
             </TableCell>
-            <TableCell className="text-right">${customer.balance.toFixed(2)}</TableCell>
-            <TableCell className="text-right">
+            <TableCell className="text-right tabular-nums">
+              {formatCurrency(customer.balance)}
+            </TableCell>
+            <TableCell className={stickyActionsClassName}>
               <div className="flex justify-end gap-1">
-                <Button variant="ghost" size="icon" onClick={() => onEdit(customer)}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Edit customer ${customer.id}`}
+                  onClick={() => onEdit(customer)}
+                >
                   <Pencil className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" size="icon" onClick={() => onDelete(customer)}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Delete customer ${customer.id}`}
+                  onClick={() => onDelete(customer)}
+                >
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>

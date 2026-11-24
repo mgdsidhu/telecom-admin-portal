@@ -1,6 +1,11 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
+import { apiError } from "@/lib/api-error"
+import { createLogger } from "@/lib/logger"
+
+const log = createLogger("useDevices")
+const ENDPOINT = "/api/devices"
 
 export interface Device {
   id: number
@@ -31,49 +36,67 @@ export function useDevices() {
   const [error, setError] = useState<string | null>(null)
 
   const fetchDevices = useCallback(async () => {
+    let status: number | undefined
     try {
       setLoading(true)
-      const res = await fetch("/api/devices")
+      log.debug({ endpoint: ENDPOINT }, "Fetching devices")
+      const res = await fetch(ENDPOINT)
+      status = res.status
       if (!res.ok) throw new Error("Failed to fetch devices")
-      const data = await res.json()
+      const data: Device[] = await res.json()
       setDevices(data)
       setError(null)
+      log.debug({ endpoint: ENDPOINT, count: data.length }, "Devices fetched")
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unknown error")
+      const message = e instanceof Error ? e.message : "Unknown error"
+      log.error({ endpoint: ENDPOINT, status, error: message }, "Failed to fetch devices")
+      setError(message)
     } finally {
       setLoading(false)
     }
   }, [])
 
   const createDevice = useCallback(async (device: DeviceCreate) => {
-    const res = await fetch("/api/devices", {
+    const res = await fetch(ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(device),
     })
-    if (!res.ok) throw new Error("Failed to create device")
+    if (!res.ok) {
+      log.error({ endpoint: ENDPOINT, status: res.status }, "Failed to create device")
+      throw await apiError(res, "Failed to create device")
+    }
     const newDevice = await res.json()
+    log.info({ deviceId: newDevice.id }, "Device created")
     setDevices((prev) => [...prev, newDevice])
     return newDevice
   }, [])
 
   const updateDevice = useCallback(async (id: number, device: DeviceUpdate) => {
-    const res = await fetch(`/api/devices/${id}`, {
+    const res = await fetch(`${ENDPOINT}/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(device),
     })
-    if (!res.ok) throw new Error("Failed to update device")
+    if (!res.ok) {
+      log.error({ deviceId: id, status: res.status }, "Failed to update device")
+      throw await apiError(res, "Failed to update device")
+    }
     const updated = await res.json()
+    log.info({ deviceId: id }, "Device updated")
     setDevices((prev) => prev.map((d) => (d.id === id ? updated : d)))
     return updated
   }, [])
 
   const deleteDevice = useCallback(async (id: number) => {
-    const res = await fetch(`/api/devices/${id}`, {
+    const res = await fetch(`${ENDPOINT}/${id}`, {
       method: "DELETE",
     })
-    if (!res.ok) throw new Error("Failed to delete device")
+    if (!res.ok) {
+      log.error({ deviceId: id, status: res.status }, "Failed to delete device")
+      throw await apiError(res, "Failed to delete device")
+    }
+    log.info({ deviceId: id }, "Device deleted")
     setDevices((prev) => prev.filter((d) => d.id !== id))
   }, [])
 
