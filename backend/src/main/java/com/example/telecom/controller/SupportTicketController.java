@@ -98,16 +98,7 @@ public class SupportTicketController {
                 ticket.setPriority(request.priority());
             }
             if (request.status() != null) {
-                SupportTicket.Status newStatus = request.status();
-                boolean wasTerminal = ticket.getStatus().isTerminal();
-                ticket.setStatus(newStatus);
-                if (newStatus.isTerminal()) {
-                    if (!wasTerminal || ticket.getResolvedAt() == null) {
-                        ticket.setResolvedAt(Instant.now());
-                    }
-                } else {
-                    ticket.setResolvedAt(null);
-                }
+                applyStatus(ticket, request.status());
             }
             SupportTicket saved = repository.save(ticket);
             LOG.info("Ticket updated: id={}, status={}", saved.getId(), saved.getStatus());
@@ -116,6 +107,18 @@ public class SupportTicketController {
             LOG.warn("Ticket not found for update: id={}", id);
             return ResponseEntity.notFound().build();
         });
+    }
+
+    private static void applyStatus(SupportTicket ticket, SupportTicket.Status newStatus) {
+        boolean wasTerminal = ticket.getStatus().isTerminal();
+        ticket.setStatus(newStatus);
+        if (newStatus.isTerminal()) {
+            if (!wasTerminal || ticket.getResolvedAt() == null) {
+                ticket.setResolvedAt(Instant.now());
+            }
+        } else {
+            ticket.setResolvedAt(null);
+        }
     }
 
     @DeleteMapping("/{id}")
