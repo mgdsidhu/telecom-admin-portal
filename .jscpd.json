@@ -1,0 +1,10 @@
+{
+  "minLines": 10,
+  "minTokens": 100,
+  "threshold": 3,
+  "ignore": ["**/components/ui/**"],
+  "reporters": ["console", "json"],
+  "output": "test-results/duplication",
+  "baseline": ".jscpd-baseline.json",
+  "failOnNewClones": 0
+}
