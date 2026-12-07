@@ -18,6 +18,12 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "json", "html", "lcov"],
       reportsDirectory: "./coverage",
+      thresholds: {
+        statements: 95,
+        branches: 90,
+        functions: 95,
+        lines: 95,
+      },
       // Vitest 4 only reports files that tests import unless include is set; listing the
       // source roots keeps untested files in the denominator.
       include: [

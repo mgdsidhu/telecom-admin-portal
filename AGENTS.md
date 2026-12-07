@@ -51,6 +51,19 @@ local match to the backend CI job.
 For UI changes, open the affected pages in a browser and use the feature; unit tests do not
 prove a page renders with real data.
 
+Also run `pnpm check:quality` for source or dependency changes. Knip checks unused files,
+exports and dependencies; generated shadcn primitives are exempt from file/export checks,
+not dependency checks. jscpd scans frontend and backend production code (excluding generated
+primitives), caps duplication at 3%, and rejects new clones against `.jscpd-baseline.json`.
+The baseline records seven existing clones; do not regenerate it merely to pass CI.
+
+Coverage gates are global: frontend statements/functions/lines >=95%, branches >=90%;
+backend lines >=90%, branches >=70%. The existing generated UI coverage exclusion remains.
+`pnpm test:backend:coverage` and `pnpm build:backend` enforce the backend gates.
+
+Dependabot waits seven days for version updates in every ecosystem. Security updates are
+not delayed by the cooldown. See `docs/github-security.md` for required GitHub settings.
+
 ## Conventions
 
 - **API field naming:** request bodies are camelCase (`firstName`, `planId`), response bodies
