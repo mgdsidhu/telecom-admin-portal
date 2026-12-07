@@ -1,0 +1,12 @@
+{
+  "name": "@telecom/backend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "check:project": "./gradlew build",
+    "build": "./gradlew build",
+    "test": "./gradlew test",
+    "lint": "./gradlew lint",
+    "format:check": "./gradlew formatCheck"
+  }
+}

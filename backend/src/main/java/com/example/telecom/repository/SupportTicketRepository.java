@@ -4,6 +4,7 @@ import com.example.telecom.model.SupportTicket;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -17,8 +18,10 @@ public interface SupportTicketRepository extends JpaRepository<SupportTicket, Lo
     @Query("SELECT t.status, COUNT(t) FROM SupportTicket t GROUP BY t.status")
     List<Object[]> countByStatus();
 
+    @EntityGraph(attributePaths = {"customer", "customer.plan"})
     Page<SupportTicket> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
+    @EntityGraph(attributePaths = {"customer", "customer.plan"})
     @Query("SELECT t FROM SupportTicket t WHERE " + "(:priority IS NULL OR t.priority = :priority) AND "
             + "(:status IS NULL OR t.status = :status) AND " + "(:customerId IS NULL OR t.customer.id = :customerId) "
             + "ORDER BY t.createdAt DESC")

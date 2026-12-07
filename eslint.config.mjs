@@ -56,6 +56,51 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    files: [
+      "app/**/*.{ts,tsx}",
+      "components/**/*.{ts,tsx}",
+      "hooks/**/*.{ts,tsx}",
+      "lib/**/*.{ts,tsx}",
+    ],
+    ignores: ["components/ui/**"],
+    rules: {
+      complexity: ["error", { max: 20, variant: "classic" }],
+      "max-lines": ["error", { max: 400, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  ...[
+    { files: ["lib/**/*.{ts,tsx}"], forbidden: ["app", "components", "hooks"] },
+    { files: ["hooks/**/*.{ts,tsx}"], forbidden: ["app", "components"] },
+    { files: ["components/**/*.{ts,tsx}"], forbidden: ["app"] },
+  ].map(({ files, forbidden }) => ({
+    files,
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: `ImportExpression[source.value=/(^|\\u002F)(${forbidden.join("|")})(\\u002F|$)/]`,
+          message: "Dynamic imports must follow the same layer boundaries as static imports.",
+        },
+      ],
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: forbidden.flatMap((layer) => [
+                `@/${layer}`,
+                `@/${layer}/**`,
+                `**/${layer}/**`,
+              ]),
+              message:
+                "Keep dependencies flowing from pages to components/hooks to lib, not back up.",
+            },
+          ],
+        },
+      ],
+    },
+  })),
 ])
 
 export default eslintConfig
