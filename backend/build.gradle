@@ -129,8 +129,14 @@ pmdMain {
 
 pmdTest {
 	source = sourceSets.test.allJava
-	ruleSetFiles = files("${rootDir}/config/pmd-test-ruleset.xml")
+	// The test ruleset extends the main one. PMD resolves a ruleset reference as a file path relative to its
+	// working directory, so substitute the main ruleset's absolute path.
+	def mainRuleset = file("${rootDir}/config/pmd-ruleset.xml")
+	ruleSetFiles = files()
 	ruleSets = []
+	ruleSetConfig = resources.text.fromString(
+			file("${rootDir}/config/pmd-test-ruleset.xml").text.replace('@MAIN_RULESET@', mainRuleset.absolutePath))
+	inputs.file(mainRuleset)
 }
 
 // Combined lint task (same static analysis that `check`/`build` runs)

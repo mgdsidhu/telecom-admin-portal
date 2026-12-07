@@ -1,9 +1,18 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
+import { apiError } from "@/lib/api-error"
 import { createLogger } from "@/lib/logger"
 
 const log = createLogger("useDashboardStats")
+
+const ENDPOINTS = [
+  "/api/dashboard/stats",
+  "/api/dashboard/customers-by-plan",
+  "/api/dashboard/devices-by-status",
+  "/api/dashboard/tickets-by-status",
+  "/api/dashboard/revenue-by-plan",
+] as const
 
 export interface DashboardStats {
   active_customers: number
@@ -32,35 +41,33 @@ export function useDashboardStats() {
   const [error, setError] = useState<string | null>(null)
 
   const fetchStats = useCallback(async () => {
+    let endpoint = "/api/dashboard"
     let status: number | undefined
     try {
       setLoading(true)
-      log.debug({ endpoint: "/api/dashboard" }, "Fetching dashboard stats")
-      const [statsRes, customersPlanRes, devicesStatusRes, ticketsStatusRes, revenueRes] =
-        await Promise.all([
-          fetch("/api/dashboard/stats"),
-          fetch("/api/dashboard/customers-by-plan"),
-          fetch("/api/dashboard/devices-by-status"),
-          fetch("/api/dashboard/tickets-by-status"),
-          fetch("/api/dashboard/revenue-by-plan"),
-        ])
+      log.debug({ endpoint }, "Fetching dashboard stats")
+      const responses = await Promise.all(ENDPOINTS.map((url) => fetch(url)))
 
-      status = statsRes.status
-      if (!statsRes.ok) throw new Error("Failed to fetch stats")
+      const failed = responses.findIndex((res) => !res.ok)
+      if (failed >= 0) {
+        endpoint = ENDPOINTS[failed]
+        status = responses[failed].status
+        throw await apiError(responses[failed], "Failed to fetch dashboard data")
+      }
 
-      setStats(await statsRes.json())
-      setCustomersByPlan(await customersPlanRes.json())
-      setDevicesByStatus(await devicesStatusRes.json())
-      setTicketsByStatus(await ticketsStatusRes.json())
-      setRevenueByPlan(await revenueRes.json())
+      const [statsData, customersPlan, devicesStatus, ticketsStatus, revenue] = await Promise.all(
+        responses.map((res) => res.json())
+      )
+      setStats(statsData)
+      setCustomersByPlan(customersPlan)
+      setDevicesByStatus(devicesStatus)
+      setTicketsByStatus(ticketsStatus)
+      setRevenueByPlan(revenue)
       setError(null)
       log.debug({}, "Dashboard stats fetched")
     } catch (e) {
       const message = e instanceof Error ? e.message : "Unknown error"
-      log.error(
-        { endpoint: "/api/dashboard", status, error: message },
-        "Failed to fetch dashboard stats"
-      )
+      log.error({ endpoint, status, error: message }, "Failed to fetch dashboard stats")
       setError(message)
     } finally {
       setLoading(false)

@@ -20,7 +20,7 @@ public interface UsageRecordRepository extends JpaRepository<UsageRecord, Long> 
 
     @Query("SELECT u FROM UsageRecord u WHERE " + "(:type IS NULL OR u.type = :type) AND "
             + "(:customerId IS NULL OR u.customer.id = :customerId) AND "
-            + "(:dateFrom IS NULL OR u.recordedAt >= :dateFrom) AND " + "(:dateTo IS NULL OR u.recordedAt <= :dateTo) "
+            + "(:dateFrom IS NULL OR u.recordedAt >= :dateFrom) AND " + "(:dateTo IS NULL OR u.recordedAt < :dateTo) "
             + "ORDER BY u.recordedAt DESC")
     Page<UsageRecord> findFiltered(@Param("type") UsageRecord.Type type, @Param("customerId") Long customerId,
             @Param("dateFrom") Instant dateFrom, @Param("dateTo") Instant dateTo, Pageable pageable);

@@ -166,12 +166,25 @@ test.describe("API contract with frontend types", () => {
       const plan: Plan = await send(request, "POST", "/api/plans", planCreate)
       created.push(`/api/plans/${plan.id}`)
       expect(keysOf(plan)).toEqual(contracts.plan)
-      expect(plan.monthly_price).toBe(12.5)
+      expect(plan).toMatchObject({
+        name: planCreate.name,
+        monthly_price: 12.5,
+        data_limit_gb: 2,
+        minutes_limit: null,
+        sms_limit: 100,
+        is_active: true,
+      })
 
       const planUpdate: PlanUpdate = { ...planCreate, monthlyPrice: 15, isActive: false }
       const updatedPlan: Plan = await send(request, "PUT", `/api/plans/${plan.id}`, planUpdate)
-      expect(updatedPlan.monthly_price).toBe(15)
-      expect(updatedPlan.is_active).toBe(false)
+      expect(updatedPlan).toMatchObject({
+        name: planCreate.name,
+        monthly_price: 15,
+        data_limit_gb: 2,
+        minutes_limit: null,
+        sms_limit: 100,
+        is_active: false,
+      })
 
       const customerCreate: CustomerCreate = {
         firstName: "Contract",
@@ -184,7 +197,14 @@ test.describe("API contract with frontend types", () => {
       const customer: Customer = await send(request, "POST", "/api/customers", customerCreate)
       created.push(`/api/customers/${customer.id}`)
       expect(keysOf(customer)).toEqual(contracts.customer)
-      expect(customer.plan_id).toBe(plan.id)
+      expect(customer).toMatchObject({
+        first_name: "Contract",
+        last_name: "Test",
+        email: customerCreate.email,
+        phone: "555-0100",
+        plan_id: plan.id,
+        balance: 10,
+      })
 
       const customerUpdate: CustomerUpdate = { ...customerCreate, status: "SUSPENDED" }
       const updatedCustomer: Customer = await send(
@@ -193,7 +213,12 @@ test.describe("API contract with frontend types", () => {
         `/api/customers/${customer.id}`,
         customerUpdate
       )
-      expect(updatedCustomer.status).toBe("SUSPENDED")
+      expect(updatedCustomer).toMatchObject({
+        email: customerCreate.email,
+        plan_id: plan.id,
+        balance: 10,
+        status: "SUSPENDED",
+      })
 
       const deviceCreate: DeviceCreate = {
         imei: `35${suffix}0000`.slice(0, 15),
@@ -204,7 +229,12 @@ test.describe("API contract with frontend types", () => {
       const device: Device = await send(request, "POST", "/api/devices", deviceCreate)
       created.push(`/api/devices/${device.id}`)
       expect(keysOf(device)).toEqual(contracts.device)
-      expect(device.customer_id).toBe(customer.id)
+      expect(device).toMatchObject({
+        imei: deviceCreate.imei,
+        model: "Contract Phone",
+        sim_number: deviceCreate.simNumber,
+        customer_id: customer.id,
+      })
 
       const deviceUpdate: DeviceUpdate = { ...deviceCreate, customerId: null, status: "AVAILABLE" }
       const updatedDevice: Device = await send(
@@ -213,7 +243,11 @@ test.describe("API contract with frontend types", () => {
         `/api/devices/${device.id}`,
         deviceUpdate
       )
-      expect(updatedDevice.status).toBe("AVAILABLE")
+      expect(updatedDevice).toMatchObject({
+        imei: deviceCreate.imei,
+        customer_id: null,
+        status: "AVAILABLE",
+      })
 
       const ticketCreate: TicketCreate = {
         customerId: customer.id,
@@ -224,6 +258,14 @@ test.describe("API contract with frontend types", () => {
       const ticket: Ticket = await send(request, "POST", "/api/tickets", ticketCreate)
       created.push(`/api/tickets/${ticket.id}`)
       expect(keysOf(ticket)).toEqual(contracts.ticket)
+      expect(ticket).toMatchObject({
+        customer_id: customer.id,
+        subject: ticketCreate.subject,
+        description: ticketCreate.description,
+        priority: "LOW",
+        status: "OPEN",
+        resolved_at: null,
+      })
 
       const ticketUpdate: TicketUpdate = {
         customerId: customer.id,
@@ -238,8 +280,12 @@ test.describe("API contract with frontend types", () => {
         `/api/tickets/${ticket.id}`,
         ticketUpdate
       )
-      expect(updatedTicket.priority).toBe("HIGH")
-      expect(updatedTicket.status).toBe("RESOLVED")
+      expect(updatedTicket).toMatchObject({
+        description: ticketCreate.description,
+        priority: "HIGH",
+        status: "RESOLVED",
+      })
+      expect(updatedTicket.resolved_at).not.toBeNull()
     } finally {
       // Children first so foreign keys never block cleanup.
       for (const path of created.reverse()) {

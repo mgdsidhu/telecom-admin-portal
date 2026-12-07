@@ -17,12 +17,14 @@ const payloads: Record<string, unknown> = {
   "/api/dashboard/revenue-by-plan": [{ name: "Basic", revenue: 40 }],
 }
 
-function stubFetch(overrides: { failStats?: boolean } = {}) {
+function stubFetch(overrides: { fail?: string; failBody?: unknown } = {}) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
-      const ok = !(overrides.failStats && url === "/api/dashboard/stats")
-      return { ok, json: async () => payloads[url] } as Response
+      if (url === overrides.fail) {
+        return { ok: false, status: 500, json: async () => overrides.failBody ?? null } as Response
+      }
+      return { ok: true, status: 200, json: async () => payloads[url] } as Response
     })
   )
 }
@@ -59,16 +61,41 @@ describe("useDashboardStats", () => {
 
   it("reports an error and leaves stats null when the stats call fails", async () => {
     const errorLog = vi.spyOn(console, "error").mockImplementation(() => {})
-    stubFetch({ failStats: true })
+    stubFetch({ fail: "/api/dashboard/stats" })
     const { result } = renderHook(() => useDashboardStats())
 
     await waitFor(() => expect(result.current.loading).toBe(false))
 
-    expect(result.current.error).toBe("Failed to fetch stats")
+    expect(result.current.error).toBe("Failed to fetch dashboard data")
     expect(result.current.stats).toBeNull()
     expect(errorLog).toHaveBeenCalledWith(
       "[useDashboardStats] Failed to fetch dashboard stats",
-      expect.objectContaining({ endpoint: "/api/dashboard" })
+      expect.objectContaining({ endpoint: "/api/dashboard/stats", status: 500 })
+    )
+  })
+
+  it("does not store a chart endpoint's error body as chart data", async () => {
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {})
+    stubFetch({
+      fail: "/api/dashboard/revenue-by-plan",
+      failBody: {
+        title: "Internal Server Error",
+        status: 500,
+        detail: "An unexpected error occurred.",
+      },
+    })
+    const { result } = renderHook(() => useDashboardStats())
+
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    expect(result.current.error).toBe(
+      "Failed to fetch dashboard data: An unexpected error occurred."
+    )
+    expect(result.current.revenueByPlan).toEqual([])
+    expect(result.current.stats).toBeNull()
+    expect(errorLog).toHaveBeenCalledWith(
+      "[useDashboardStats] Failed to fetch dashboard stats",
+      expect.objectContaining({ endpoint: "/api/dashboard/revenue-by-plan", status: 500 })
     )
   })
 

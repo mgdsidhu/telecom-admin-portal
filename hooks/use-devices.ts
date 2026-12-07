@@ -27,7 +27,7 @@ export interface DeviceCreate {
 }
 
 export interface DeviceUpdate extends DeviceCreate {
-  status?: string
+  status?: Device["status"]
 }
 
 export function useDevices() {

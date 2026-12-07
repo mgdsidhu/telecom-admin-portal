@@ -28,15 +28,15 @@ export interface TicketCreate {
   customerId: number
   subject: string
   description?: string
-  priority: string
+  priority: Ticket["priority"]
 }
 
 export interface TicketUpdate {
   customerId?: number
   subject: string
   description?: string
-  priority?: string
-  status?: string
+  priority?: Ticket["priority"]
+  status?: Ticket["status"]
 }
 
 interface PagedResponse {
