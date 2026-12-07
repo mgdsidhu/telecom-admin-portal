@@ -12,7 +12,11 @@ public class SupportTicket {
     }
 
     public enum Status {
-        OPEN, IN_PROGRESS, RESOLVED, CLOSED
+        OPEN, IN_PROGRESS, RESOLVED, CLOSED;
+
+        public boolean isTerminal() {
+            return this == RESOLVED || this == CLOSED;
+        }
     }
 
     @Id

@@ -16,12 +16,14 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.exc.MismatchedInputException;
 
+import java.net.URI;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -104,9 +106,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> createResponseEntity(Object body, HttpHeaders headers, HttpStatusCode statusCode,
             WebRequest request) {
-        String requestId = MDC.get(RequestIdFilter.MDC_KEY);
-        if (body instanceof ProblemDetail problem && requestId != null) {
-            problem.setProperty(REQUEST_ID_PROPERTY, requestId);
+        if (body instanceof ProblemDetail problem) {
+            // Spring Framework 7.0 filled in "instance" from the request URI; 7.1 no longer
+            // does.
+            if (problem.getInstance() == null && request instanceof ServletWebRequest servletRequest) {
+                problem.setInstance(URI.create(servletRequest.getRequest().getRequestURI()));
+            }
+            String requestId = MDC.get(RequestIdFilter.MDC_KEY);
+            if (requestId != null) {
+                problem.setProperty(REQUEST_ID_PROPERTY, requestId);
+            }
         }
         return super.createResponseEntity(body, headers, statusCode, request);
     }

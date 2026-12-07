@@ -31,7 +31,7 @@ export interface CustomerCreate {
 }
 
 export interface CustomerUpdate extends CustomerCreate {
-  status?: string
+  status?: Customer["status"]
 }
 
 export function useCustomers() {

@@ -23,16 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+import { DeleteConfirmDialog } from "@/components/delete-confirm-dialog"
 import { Plus, X, Loader2 } from "lucide-react"
 import { HealthStatus } from "@/components/health-status"
 import { TicketsTable } from "@/components/tickets-table"
@@ -96,7 +87,6 @@ export default function TicketsPage() {
   const handleDeleteConfirm = async () => {
     if (ticketToDelete) {
       await deleteTicket(ticketToDelete.id)
-      setDeleteDialogOpen(false)
       setTicketToDelete(null)
     }
   }
@@ -260,21 +250,18 @@ export default function TicketsPage() {
           onSubmit={handleFormSubmit}
         />
 
-        <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete Ticket</AlertDialogTitle>
-              <AlertDialogDescription>
-                Are you sure you want to delete &quot;{ticketToDelete?.subject}&quot;? This action
-                cannot be undone.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDeleteConfirm}>Delete</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <DeleteConfirmDialog
+          open={deleteDialogOpen}
+          onOpenChange={setDeleteDialogOpen}
+          title="Delete Ticket"
+          description={
+            <>
+              Are you sure you want to delete &quot;{ticketToDelete?.subject}&quot;? This action
+              cannot be undone.
+            </>
+          }
+          onConfirm={handleDeleteConfirm}
+        />
       </SidebarInset>
     </SidebarProvider>
   )

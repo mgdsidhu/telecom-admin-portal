@@ -54,11 +54,15 @@ prove a page renders with real data.
 ## Conventions
 
 - **API field naming:** request bodies are camelCase (`firstName`, `planId`), response bodies
-  are snake_case (`first_name`, `plan_id`). Keep it that way.
+  are snake_case (`first_name`, `plan_id`). Keep it that way. Two envelopes are the
+  exceptions: paged responses (`/api/tickets`, `/api/usage`) wrap rows in `content` with
+  camelCase `totalPages`, `totalElements`, and `hasNext`, and error bodies carry `requestId`.
 - **Frontend types are hand-written** in `hooks/use-*.ts`. If you change a response or
   request shape, update the hook type, the backend record, and `e2e/api-contract.spec.ts`.
-  That spec fails to type-check when a hook type and its field list drift apart, and fails
-  at runtime when the API and the type disagree.
+  For response types, that spec fails to type-check when a hook type and its field list drift
+  apart, and fails at runtime when the API returns different fields. Request types are only
+  checked by sending them and asserting the saved values, so add a round-trip assertion for
+  any new request field.
 - **Pages must not import `useEffect`** (ESLint enforces it). Put data fetching and side
   effects in `hooks/`.
 - **No `alert`/`confirm`/`prompt`**: use `AlertDialog`/`Dialog` from `components/ui/`.

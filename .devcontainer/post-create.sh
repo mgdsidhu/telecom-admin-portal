@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-corepack enable
+# The image's remoteUser ("node") cannot write the pnpm shim into /usr/local/bin.
+sudo corepack enable
 pnpm install --frozen-lockfile
 pnpm setup:python
 pnpm setup:db

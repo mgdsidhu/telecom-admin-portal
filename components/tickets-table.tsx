@@ -36,7 +36,7 @@ const statusColors: Record<string, string> = {
 export function TicketsTable({ tickets, onEdit, onDelete }: TicketsTableProps) {
   return (
     <Table>
-      <TableHeader className="bg-background sticky top-0 z-10">
+      <TableHeader className="bg-card sticky top-0 z-10">
         <TableRow>
           <TableHead className="w-[60px]">ID</TableHead>
           <TableHead>Customer</TableHead>

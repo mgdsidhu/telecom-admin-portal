@@ -12,10 +12,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
@@ -31,6 +33,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class SupportTicketControllerTest {
+
+    private static final Instant RESOLVED_AT = Instant.parse("2026-01-02T03:04:05Z");
 
     private final SupportTicketRepository repository = mock(SupportTicketRepository.class);
     private final CustomerRepository customerRepository = mock(CustomerRepository.class);
@@ -145,6 +149,38 @@ class SupportTicketControllerTest {
         mockMvc.perform(put("/api/tickets/1").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("RESOLVED"))
                 .andExpect(jsonPath("$.resolved_at").value(notNullValue()));
+    }
+
+    @Test
+    void updateTicketKeepsTheOriginalResolutionTimeWhileStillResolved() throws Exception {
+        SupportTicket resolved = ticket(1L);
+        resolved.setStatus(SupportTicket.Status.RESOLVED);
+        resolved.setResolvedAt(RESOLVED_AT);
+        when(repository.findById(1L)).thenReturn(Optional.of(resolved));
+
+        String body = """
+                {"subject":"No signal (typo fixed)","priority":"HIGH","status":"CLOSED"}
+                """;
+
+        mockMvc.perform(put("/api/tickets/1").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CLOSED"))
+                .andExpect(jsonPath("$.resolved_at").value(RESOLVED_AT.toString()));
+    }
+
+    @Test
+    void updateTicketClearsTheResolutionTimeWhenReopened() throws Exception {
+        SupportTicket resolved = ticket(1L);
+        resolved.setStatus(SupportTicket.Status.RESOLVED);
+        resolved.setResolvedAt(RESOLVED_AT);
+        when(repository.findById(1L)).thenReturn(Optional.of(resolved));
+
+        String body = """
+                {"subject":"No signal","priority":"HIGH","status":"IN_PROGRESS"}
+                """;
+
+        mockMvc.perform(put("/api/tickets/1").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("IN_PROGRESS"))
+                .andExpect(jsonPath("$.resolved_at").value(nullValue()));
     }
 
     @Test

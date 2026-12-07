@@ -31,4 +31,14 @@ describe("TableScrollArea", () => {
       expect(actions).toHaveClass(cls)
     }
   })
+
+  it("keeps the sticky header and actions cells on the card background", () => {
+    render(<CustomersTable customers={[]} onEdit={vi.fn()} onDelete={vi.fn()} />)
+
+    const header = screen.getByRole("columnheader", { name: "Actions" }).closest("thead")
+    expect(header).toHaveClass("bg-card")
+    expect(stickyActionsClassName).toContain("bg-card")
+    expect(stickyActionsClassName).toMatch(/\[@media\(hover:hover\)\]:\[tr:hover>&\]:bg-/)
+    expect(stickyActionsClassName).toMatch(/\[tr\[data-state=selected\]>&\]:bg-/)
+  })
 })

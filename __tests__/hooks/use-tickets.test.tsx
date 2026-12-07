@@ -127,7 +127,7 @@ describe("useTickets", () => {
 
   it("creates a ticket and reloads the list", async () => {
     const { result } = await renderLoaded()
-    const body = { customerId: 1, subject: "No signal", priority: "HIGH" }
+    const body = { customerId: 1, subject: "No signal", priority: "HIGH" as const }
     vi.mocked(fetch)
       .mockResolvedValueOnce(jsonResponse(ticket(5, { subject: "No signal" })))
       .mockResolvedValueOnce(page([ticket(5), ticket(1)]))

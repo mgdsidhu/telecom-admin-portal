@@ -149,6 +149,7 @@ class ApiErrorHandlingTest {
 
         mockMvc.perform(post("/api/customers").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isConflict()).andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.instance").value("/api/customers"))
                 .andExpect(content().string(not(containsString("customers.email"))));
     }
 
@@ -184,6 +185,7 @@ class ApiErrorHandlingTest {
         mockMvc.perform(get("/api/customers")).andExpect(status().isInternalServerError())
                 .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
                 .andExpect(jsonPath("$.detail").value("An unexpected error occurred."))
+                .andExpect(jsonPath("$.instance").value("/api/customers"))
                 .andExpect(content().string(not(containsString("secret"))))
                 .andExpect(content().string(not(containsString("IllegalStateException"))));
     }
@@ -192,7 +194,8 @@ class ApiErrorHandlingTest {
     void problemDocumentsCarryTheRequestId() throws Exception {
         mockMvc.perform(get("/api/customers/abc").header("X-Request-Id", "trace-123"))
                 .andExpect(status().isBadRequest()).andExpect(header().string("X-Request-Id", "trace-123"))
-                .andExpect(jsonPath("$.requestId").value("trace-123"));
+                .andExpect(jsonPath("$.requestId").value("trace-123"))
+                .andExpect(jsonPath("$.instance").value("/api/customers/abc"));
     }
 
     private static Plan plan() {

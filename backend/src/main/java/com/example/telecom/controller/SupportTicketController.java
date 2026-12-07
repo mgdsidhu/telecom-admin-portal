@@ -99,9 +99,14 @@ public class SupportTicketController {
             }
             if (request.status() != null) {
                 SupportTicket.Status newStatus = request.status();
+                boolean wasTerminal = ticket.getStatus().isTerminal();
                 ticket.setStatus(newStatus);
-                if (newStatus == SupportTicket.Status.RESOLVED || newStatus == SupportTicket.Status.CLOSED) {
-                    ticket.setResolvedAt(Instant.now());
+                if (newStatus.isTerminal()) {
+                    if (!wasTerminal || ticket.getResolvedAt() == null) {
+                        ticket.setResolvedAt(Instant.now());
+                    }
+                } else {
+                    ticket.setResolvedAt(null);
                 }
             }
             SupportTicket saved = repository.save(ticket);

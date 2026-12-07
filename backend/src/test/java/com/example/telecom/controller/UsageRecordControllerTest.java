@@ -58,7 +58,7 @@ class UsageRecordControllerTest {
     }
 
     @Test
-    void getUsageRecordsTurnsDateFiltersIntoAnInclusiveUtcRange() throws Exception {
+    void getUsageRecordsTurnsDateFiltersIntoAHalfOpenUtcRange() throws Exception {
         Instant from = Instant.parse("2024-01-01T00:00:00Z");
         Instant toExclusive = Instant.parse("2024-02-01T00:00:00Z");
         when(repository.findFiltered(eq(UsageRecord.Type.DATA), eq(3L), eq(from), eq(toExclusive), any(Pageable.class)))

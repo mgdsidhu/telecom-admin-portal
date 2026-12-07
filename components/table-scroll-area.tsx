@@ -23,6 +23,13 @@ export function TableScrollArea({ className, ...props }: React.ComponentProps<"d
   )
 }
 
-/** Keeps the row actions column pinned to the right edge while the table scrolls horizontally. */
+/**
+ * Keeps the row actions column pinned to the right edge while the table scrolls horizontally.
+ *
+ * The cell needs an opaque background so scrolled cells do not show through it, which hides the
+ * row's translucent hover and selected colours. The `tr:hover` / `tr[data-state=selected]` variants
+ * repaint it with the same colours pre-mixed over the card background. The hover one sits behind
+ * `@media (hover: hover)` like Tailwind's own `hover:` on the row, so touch taps leave both alone.
+ */
 export const stickyActionsClassName =
-  "bg-card sticky right-0 z-[1] w-[100px] text-right shadow-[inset_1px_0_0_var(--border)]"
+  "bg-card sticky right-0 z-[1] w-[100px] text-right shadow-[inset_1px_0_0_var(--border)] [@media(hover:hover)]:[tr:hover>&]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))] [tr[data-state=selected]>&]:bg-muted"
