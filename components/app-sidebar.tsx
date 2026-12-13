@@ -63,12 +63,18 @@ const navItems = [
   },
 ]
 
+const subscribe = () => () => {}
+const getClientSnapshot = () => true
+const getServerSnapshot = () => false
+
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = usePathname()
+  // Routing can expose different paths on the server and during hydration.
+  const hydrated = React.useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot)
 
   const navItemsWithActive = navItems.map((item) => ({
     ...item,
-    isActive: pathname === item.url || pathname.startsWith(item.url + "/"),
+    isActive: hydrated && (pathname === item.url || pathname.startsWith(item.url + "/")),
   }))
 
   return (
