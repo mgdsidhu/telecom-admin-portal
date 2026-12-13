@@ -28,6 +28,37 @@ interface PlanFormDialogProps {
   onSubmit: (data: PlanCreate | PlanUpdate) => Promise<void>
 }
 
+interface PlanFormValues {
+  name: string
+  monthlyPrice: string
+  dataLimitGb: string
+  minutesLimit: string
+  smsLimit: string
+  isActive: boolean
+}
+
+function getInitialPlanFormValues(plan: Plan | null): PlanFormValues {
+  if (!plan) {
+    return {
+      name: "",
+      monthlyPrice: "",
+      dataLimitGb: "",
+      minutesLimit: "",
+      smsLimit: "",
+      isActive: true,
+    }
+  }
+
+  return {
+    name: plan.name,
+    monthlyPrice: plan.monthly_price.toString(),
+    dataLimitGb: plan.data_limit_gb?.toString() ?? "",
+    minutesLimit: plan.minutes_limit?.toString() ?? "",
+    smsLimit: plan.sms_limit?.toString() ?? "",
+    isActive: plan.is_active,
+  }
+}
+
 function PlanForm({
   plan,
   onSubmit,
@@ -38,12 +69,13 @@ function PlanForm({
   onCancel: () => void
 }) {
   const isEditing = plan !== null
-  const [name, setName] = useState(plan?.name ?? "")
-  const [monthlyPrice, setMonthlyPrice] = useState(plan?.monthly_price?.toString() ?? "")
-  const [dataLimitGb, setDataLimitGb] = useState(plan?.data_limit_gb?.toString() ?? "")
-  const [minutesLimit, setMinutesLimit] = useState(plan?.minutes_limit?.toString() ?? "")
-  const [smsLimit, setSmsLimit] = useState(plan?.sms_limit?.toString() ?? "")
-  const [isActive, setIsActive] = useState(plan?.is_active ?? true)
+  const initialValues = getInitialPlanFormValues(plan)
+  const [name, setName] = useState(initialValues.name)
+  const [monthlyPrice, setMonthlyPrice] = useState(initialValues.monthlyPrice)
+  const [dataLimitGb, setDataLimitGb] = useState(initialValues.dataLimitGb)
+  const [minutesLimit, setMinutesLimit] = useState(initialValues.minutesLimit)
+  const [smsLimit, setSmsLimit] = useState(initialValues.smsLimit)
+  const [isActive, setIsActive] = useState(initialValues.isActive)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
 

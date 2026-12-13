@@ -53,7 +53,7 @@ jobs:
       - name: Lint
         run: pnpm lint
 
-      - name: Check unused code and duplication
+      - name: Check code quality and tracked debt
         run: pnpm check:quality
 
       - name: Test with coverage

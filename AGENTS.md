@@ -57,6 +57,28 @@ not dependency checks. jscpd scans frontend and backend production code (excludi
 primitives), caps duplication at 3%, and rejects new clones against `.jscpd-baseline.json`.
 The baseline records seven existing clones; do not regenerate it merely to pass CI.
 
+`pnpm lint` enforces a maximum cyclomatic complexity of 20 and 400 non-blank,
+non-comment lines per frontend source file. Generated shadcn primitives are excluded.
+Import boundaries keep `lib/` independent of hooks/components/pages, hooks independent
+of components/pages, and components independent of pages. Alias and relative imports
+are checked; page-level `useEffect` restrictions still apply.
+
+`pnpm check:debt` requires an issue reference (`#123`, `TEAM-123`, or a GitHub issue
+URL) on TODO/FIXME/XXX comment markers in frontend, backend, and script sources,
+including tests. Generated primitives are exempt. Run it through `pnpm check:quality`,
+which also tests the lint rules and debt scanner.
+
+The pnpm workspace includes the frontend at the root and a thin Gradle task adapter
+in `backend/package.json`. `pnpm check:all` runs each project's `check:project` serially,
+including both builds and coverage gates. It needs Java 21 as well as Node.
+Use `pnpm --filter @telecom/backend test` for backend-only workspace tasks.
+
+Backend list queries explicitly fetch to-one associations through entity graphs.
+`ListQueryCountTest` clears the persistence context between queries and checks actual
+response mapping for the seven list paths and the dashboard's active-customer query:
+at most two SQL statements (data plus count), no secondary entity fetches, even with
+distinct related customers/plans and missing optional links.
+
 Coverage gates are global: frontend statements/functions/lines >=95%, branches >=90%;
 backend lines >=90%, branches >=70%. The existing generated UI coverage exclusion remains.
 `pnpm test:backend:coverage` and `pnpm build:backend` enforce the backend gates.
@@ -114,3 +136,21 @@ not delayed by the cooldown. See `docs/github-security.md` for required GitHub s
   `/v3/api-docs`.
 - **Frontend:** `lib/logger.ts` logs to the browser console (debug/info only in development).
 - **Database:** `sqlite3 backend/app.db` to inspect data directly; `pnpm reset:db` to restore it.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

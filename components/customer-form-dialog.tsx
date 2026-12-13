@@ -31,6 +31,40 @@ interface CustomerFormDialogProps {
   onSubmit: (data: CustomerCreate | CustomerUpdate) => Promise<void>
 }
 
+interface CustomerFormValues {
+  firstName: string
+  lastName: string
+  email: string
+  phone: string
+  planId: string
+  status: NonNullable<Customer["status"]>
+  balance: string
+}
+
+function getInitialCustomerFormValues(customer: Customer | null): CustomerFormValues {
+  if (!customer) {
+    return {
+      firstName: "",
+      lastName: "",
+      email: "",
+      phone: "",
+      planId: "",
+      status: "ACTIVE",
+      balance: "0",
+    }
+  }
+
+  return {
+    firstName: customer.first_name,
+    lastName: customer.last_name,
+    email: customer.email,
+    phone: customer.phone,
+    planId: customer.plan_id?.toString() ?? "",
+    status: customer.status,
+    balance: customer.balance?.toString() ?? "0",
+  }
+}
+
 function CustomerForm({
   customer,
   plans,
@@ -43,13 +77,14 @@ function CustomerForm({
   onCancel: () => void
 }) {
   const isEditing = customer !== null
-  const [firstName, setFirstName] = useState(customer?.first_name ?? "")
-  const [lastName, setLastName] = useState(customer?.last_name ?? "")
-  const [email, setEmail] = useState(customer?.email ?? "")
-  const [phone, setPhone] = useState(customer?.phone ?? "")
-  const [planId, setPlanId] = useState(customer?.plan_id?.toString() ?? "")
-  const [status, setStatus] = useState(customer?.status ?? "ACTIVE")
-  const [balance, setBalance] = useState(customer?.balance?.toString() ?? "0")
+  const initialValues = getInitialCustomerFormValues(customer)
+  const [firstName, setFirstName] = useState(initialValues.firstName)
+  const [lastName, setLastName] = useState(initialValues.lastName)
+  const [email, setEmail] = useState(initialValues.email)
+  const [phone, setPhone] = useState(initialValues.phone)
+  const [planId, setPlanId] = useState(initialValues.planId)
+  const [status, setStatus] = useState(initialValues.status)
+  const [balance, setBalance] = useState(initialValues.balance)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
