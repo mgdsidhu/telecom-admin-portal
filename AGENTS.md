@@ -83,6 +83,14 @@ Coverage gates are global: frontend statements/functions/lines >=95%, branches >
 backend lines >=90%, branches >=70%. The existing generated UI coverage exclusion remains.
 `pnpm test:backend:coverage` and `pnpm build:backend` enforce the backend gates.
 
+After dependency or setup changes, run `pnpm test:security` and `pnpm check:cves`
+(requires Java 21 and `pnpm setup:python`). The `Dependency CVEs` CI job audits the
+npm lockfile, resolved Maven runtime/test artifacts, and installed Python packages,
+including pip. Findings and incomplete/network-failed scans fail the check; reports
+are saved under `test-results/security/`. See `docs/github-security.md` for scope.
+Python setup upgrades pip from a hash-checked wheel before installing hash-checked
+application requirements. It does not recreate or seed the application database.
+
 Dependabot waits seven days for version updates in every ecosystem. Security updates are
 not delayed by the cooldown. See `docs/github-security.md` for required GitHub settings.
 
